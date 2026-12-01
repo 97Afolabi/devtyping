@@ -1,8 +1,10 @@
 import {
   BackfillRequiredError,
+  deleteExercise,
   DuplicateContentError,
   ExerciseForbiddenError,
   ExerciseNotFoundError,
+  TopicNotFoundError,
   updateExercise,
 } from "../../src/lib/server/firestore-admin";
 import { computeContentHash } from "../../src/lib/server/content-hash";
@@ -57,6 +59,7 @@ describe("updateExercise", () => {
   beforeEach(() => {
     store.clear();
     store.set("topics/python", { countActive: 1, countInactive: 0 });
+    store.set("topics/go", { countActive: 0, countInactive: 0 });
   });
 
   it("returns not found for an unknown slug", async () => {
@@ -203,5 +206,115 @@ describe("updateExercise", () => {
       countActive: 1,
       countInactive: 0,
     });
+  });
+});
+
+describe("reviewer topic change", () => {
+  beforeEach(() => {
+    store.clear();
+    store.set("topics/python", { countActive: 1, countInactive: 0 });
+    store.set("topics/go", { countActive: 0, countInactive: 0 });
+  });
+
+  it("moves a live sample and updates the active counts", async () => {
+    seedExercise("a");
+
+    await updateExercise("a", { topicSlug: "go" }, admin);
+
+    expect(store.get("exercises/a")?.topicSlug).toBe("go");
+    expect(store.get("topics/python")).toMatchObject({ countActive: 0 });
+    expect(store.get("topics/go")).toMatchObject({ countActive: 1 });
+  });
+
+  it("moves an inactive sample and updates the inactive counts", async () => {
+    seedExercise("a", { isActive: false });
+    store.set("topics/python", { countActive: 0, countInactive: 1 });
+
+    await updateExercise("a", { topicSlug: "go" }, admin);
+
+    expect(store.get("topics/python")).toMatchObject({ countInactive: 0 });
+    expect(store.get("topics/go")).toMatchObject({ countInactive: 1 });
+  });
+
+  it("rejects an unknown topic and changes nothing", async () => {
+    seedExercise("a");
+
+    await expect(
+      updateExercise("a", { topicSlug: "missing" }, admin),
+    ).rejects.toBeInstanceOf(TopicNotFoundError);
+    expect(store.get("exercises/a")?.topicSlug).toBe("python");
+  });
+
+  it("changes no counts when the topic is the same", async () => {
+    seedExercise("a");
+
+    await updateExercise("a", { topicSlug: "python" }, admin);
+
+    expect(store.get("topics/python")).toEqual({
+      countActive: 1,
+      countInactive: 0,
+    });
+  });
+});
+
+describe("deleteExercise", () => {
+  beforeEach(() => {
+    store.clear();
+    store.set("topics/python", { countActive: 2, countInactive: 0 });
+  });
+
+  it("deletes the sample, its details and its hash record", async () => {
+    seedExercise("a");
+
+    await expect(deleteExercise("a")).resolves.toEqual({ topicSlug: "python" });
+
+    expect(store.has("exercises/a")).toBe(false);
+    expect(store.has("exercise_details/a")).toBe(false);
+    expect(store.has(`content_hashes/${hashOf(OLD_TEXT)}`)).toBe(false);
+    expect(store.get("topics/python")).toMatchObject({ countActive: 1 });
+  });
+
+  it("points the hash record to a legacy duplicate", async () => {
+    seedExercise("a");
+    seedExercise("legacy");
+
+    await deleteExercise("a");
+
+    expect(store.get(`content_hashes/${hashOf(OLD_TEXT)}`)).toEqual({
+      slug: "legacy",
+    });
+  });
+
+  it("keeps a hash record that belongs to another exercise", async () => {
+    seedExercise("owner");
+    seedExercise("copy");
+
+    await deleteExercise("copy");
+
+    expect(store.get(`content_hashes/${hashOf(OLD_TEXT)}`)).toEqual({
+      slug: "owner",
+    });
+  });
+
+  it("decrements the inactive count for an inactive sample", async () => {
+    seedExercise("a", { isActive: false });
+    store.set("topics/python", { countActive: 0, countInactive: 1 });
+
+    await deleteExercise("a");
+
+    expect(store.get("topics/python")).toMatchObject({ countInactive: 0 });
+  });
+
+  it("deletes a sample that has no hash yet", async () => {
+    seedExercise("a", { withHash: false });
+
+    await expect(deleteExercise("a")).resolves.toBeDefined();
+    expect(store.has("exercises/a")).toBe(false);
+  });
+
+  it("returns not found for an unknown slug", async () => {
+    await expect(deleteExercise("nope")).rejects.toBeInstanceOf(
+      ExerciseNotFoundError,
+    );
   });
 });

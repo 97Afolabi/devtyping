@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
-import { requireSubmitter } from "../../../../lib/server/firebase-auth";
+import {
+  requireAdminUser,
+  requireSubmitter,
+} from "../../../../lib/server/firebase-auth";
 import {
   BackfillRequiredError,
+  deleteExercise,
   DuplicateContentError,
   ExerciseForbiddenError,
   ExerciseNotFoundError,
+  TopicNotFoundError,
   updateExercise,
   UpdateExerciseInput,
 } from "../../../../lib/server/firestore-admin";
@@ -43,6 +48,12 @@ function parseUpdateBody(value: unknown): UpdateExerciseInput {
   input.category = parseCategory(body.category);
   input.difficulty = parseDifficulty(body.difficulty);
   input.expectedOutput = parseExpectedOutput(body.expectedOutput);
+  if (body.topic !== undefined) {
+    if (typeof body.topic !== "string" || !body.topic.trim()) {
+      throw new Error("topic must be a non-empty string");
+    }
+    input.topicSlug = body.topic.trim();
+  }
 
   const definedKeys = Object.keys(input).filter(
     (key) => input[key as keyof UpdateExerciseInput] !== undefined,
@@ -84,6 +95,13 @@ export async function PATCH(request: Request, context: ExerciseRouteContext) {
       );
     }
 
+    if (input.topicSlug !== undefined && submitter.isAgent) {
+      return NextResponse.json(
+        { error: "Only a reviewer can change the topic" },
+        { status: 403 },
+      );
+    }
+
     const { isActive } = await updateExercise(slug, input, submitter);
 
     return NextResponse.json({ ok: true, isActive });
@@ -96,6 +114,9 @@ export async function PATCH(request: Request, context: ExerciseRouteContext) {
     }
     if (error instanceof ExerciseForbiddenError) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    if (error instanceof TopicNotFoundError) {
+      return NextResponse.json({ error: "Topic not found" }, { status: 400 });
     }
     if (error instanceof DuplicateContentError) {
       return NextResponse.json(
@@ -119,6 +140,44 @@ export async function PATCH(request: Request, context: ExerciseRouteContext) {
 
     return NextResponse.json(
       { error: "Unable to update exercise" },
+      { status: 500 },
+    );
+  }
+}
+
+// Reviewer action. Deletes the sample, frees its hash and fixes the topic count.
+export async function DELETE(request: Request, context: ExerciseRouteContext) {
+  try {
+    await requireAdminUser(request);
+
+    const { slug } = await context.params;
+    const { topicSlug } = await deleteExercise(slug);
+
+    return NextResponse.json({ ok: true, topicSlug });
+  } catch (error) {
+    if (error instanceof ExerciseNotFoundError) {
+      return NextResponse.json(
+        { error: "Exercise not found" },
+        { status: 404 },
+      );
+    }
+
+    const errorMessage =
+      error instanceof Error ? error.message : "Unable to delete exercise";
+
+    if (errorMessage === "Forbidden") {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+    if (
+      errorMessage.includes("authorization") ||
+      errorMessage.includes("authentication") ||
+      errorMessage.includes("authenticated")
+    ) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    return NextResponse.json(
+      { error: "Unable to delete exercise" },
       { status: 500 },
     );
   }
