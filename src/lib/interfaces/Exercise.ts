@@ -27,6 +27,13 @@ export interface ExerciseSummary {
   updatedAt?: Date;
 }
 
+export interface Verification {
+  status: "pass" | "fail" | "skipped";
+  message: string;
+  checkedAt: string;
+  contentHash: string;
+}
+
 export interface ExerciseDetails {
   slug?: string;
   prerequisite?: string;
@@ -37,6 +44,8 @@ export interface ExerciseDetails {
   lineCount?: number;
   difficulty?: 1 | 2 | 3;
   expectedOutput?: string;
+  contentHash?: string;
+  verification?: Verification;
 }
 
 // The full merged shape returned by exercise.getActive()/getInactive() —

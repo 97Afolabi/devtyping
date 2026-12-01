@@ -119,6 +119,20 @@ export const firestoreExercise = {
     }
   },
 
+  // Always reads from Firestore. The result changes after the text is cached.
+  async findVerification(
+    id: string,
+  ): Promise<Pick<ExerciseDetails, "verification" | "contentHash">> {
+    const detail = await firestore.findById<ExerciseDetails>(
+      "exercise_details",
+      id,
+    );
+    return {
+      verification: detail.verification,
+      contentHash: detail.contentHash,
+    };
+  },
+
   async setStatus(id: string, isActive: boolean): Promise<void> {
     try {
       const docRef = firestore.getDocRef("exercises", id);

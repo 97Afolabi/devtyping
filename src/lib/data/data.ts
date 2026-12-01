@@ -4,6 +4,7 @@ import {
   Exercise,
   ExerciseDetails,
   ExerciseSummary,
+  Verification,
 } from "../interfaces/Exercise";
 import { firestoreExercise } from "./firebase/firestore/exercises";
 import { firestoreTopic } from "./firebase/firestore/topics";
@@ -121,6 +122,16 @@ export const exercise = {
       await firestoreTopic.updateInactiveCount(topic, "up");
     } catch {
       throw new Error("Unable to save exercise");
+    }
+  },
+
+  async getVerification(
+    slug: string,
+  ): Promise<{ verification?: Verification; contentHash?: string }> {
+    try {
+      return await firestoreExercise.findVerification(slug);
+    } catch {
+      return {};
     }
   },
 
