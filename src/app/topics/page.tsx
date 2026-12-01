@@ -65,7 +65,7 @@ const Topics = () => {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen mx-3">
+    <div className="flex justify-center items-center min-h-screen mx-3 py-8">
       <form onSubmit={handleFormSubmission} className="w-full max-w-lg">
         {errors.length > 0 && <ValidationError errors={errors} />}
         {success.length > 0 && <SuccessMessage messages={success} />}
@@ -83,7 +83,7 @@ const Topics = () => {
             name="topic"
             value={topic}
             onChange={handleTopicUpdate}
-            className="appearance-none border rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             placeholder="Enter topic"
             required={true}
           />
@@ -100,7 +100,7 @@ const Topics = () => {
             name="summary"
             value={summary}
             onChange={handleSummaryUpdate}
-            className="appearance-none border rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             placeholder="Enter summary"
             rows={5}
             required={true}
@@ -118,7 +118,7 @@ const Topics = () => {
             name="description"
             value={description}
             onChange={handleDescriptionUpdate}
-            className="appearance-none border rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
             placeholder="Enter description"
             rows={10}
             required={true}
