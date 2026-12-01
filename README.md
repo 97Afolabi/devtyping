@@ -29,6 +29,25 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
 
+## Content Hash Backfill
+
+Each exercise has a `contentHash` in `exercise_details`. Each hash has a record in `content_hashes/{hash}` that holds the slug. Run the backfill once to add these to existing exercises.
+
+1. Set `FIREBASE_SERVICE_ACCOUNT_JSON` for a non-production Firebase project.
+2. Run a dry run. It prints the project, the planned writes and any duplicates. It does not change data.
+
+```bash
+node scripts/backfill-content-hashes.ts
+```
+
+3. Run the script again with `--apply` to write the data.
+
+```bash
+node scripts/backfill-content-hashes.ts --apply
+```
+
+You can run the script more than once. It never overwrites an existing hash record. It never deletes or deactivates duplicates. It only reports them.
+
 ## Quality Checks
 
 Run checks with yarn:
