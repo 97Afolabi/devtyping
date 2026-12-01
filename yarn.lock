@@ -828,6 +828,11 @@
     "@firebase/util" "1.15.1"
     tslib "^2.1.0"
 
+"@firebase/rules-unit-testing@^6.0.0":
+  version "6.0.0"
+  resolved "https://registry.npmjs.org/@firebase/rules-unit-testing/-/rules-unit-testing-6.0.0.tgz#1fb83cf0a759b9c4686014e49fbbf7a18aa84b92"
+  integrity sha512-BsBqAoClN55cj9rVIruzA1vHzxl2WyS2+G/r93hjp7wM0UatlVHblvp5SPLCKylWBFMHWL4/JdFnFnYwrLdJjg==
+
 "@firebase/storage-compat@0.4.3":
   version "0.4.3"
   resolved "https://registry.npmjs.org/@firebase/storage-compat/-/storage-compat-0.4.3.tgz#85a01de8fbd0ef4cad261d39beea5e6391e5a051"

@@ -29,6 +29,14 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
 
+## Firestore Rules Tests
+
+Rules tests run against the Firestore emulator. You need Java 11 or newer (Java 21 for firebase-tools 15 and newer).
+
+```bash
+yarn test:rules
+```
+
 ## Content Hash Backfill
 
 Each exercise has a `contentHash` in `exercise_details`. Each hash has a record in `content_hashes/{hash}` that holds the slug. Run the backfill once to add these to existing exercises.
@@ -64,6 +72,7 @@ yarn build
   * `/api/exercises`
   * `/api/exercises/[slug]/status`
 * Firestore rules baseline is defined in `firestore.rules`.
+* Clients cannot create exercises. Clients cannot write `exercise_details` or `content_hashes`. Only the Admin SDK writes them, through the API routes. Users cannot change their own `username`.
 
 ## Deploy on Vercel
 
