@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireAuthenticatedUser } from "../../../lib/server/firebase-auth";
+import { requireSubmitter } from "../../../lib/server/firebase-auth";
 import { createExercise } from "../../../lib/server/firestore-admin";
 import {
   ExercisePracticeLink,
@@ -130,7 +130,7 @@ function parsePracticeLinks(value: unknown): ExercisePracticeLink[] | undefined 
 
 export async function POST(request: Request) {
   try {
-    const user = await requireAuthenticatedUser(request);
+    const user = await requireSubmitter(request);
 
     const body = (await request.json()) as CreateExerciseRequestBody;
     const title = body.title?.trim();

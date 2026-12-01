@@ -57,6 +57,22 @@ yarn lint
 yarn build
 ```
 
+## Agent Access
+
+An agent can submit samples with an API key. Humans keep using the web form and GitHub sign-in.
+
+Set these environment variables on the server:
+
+| Variable | Value |
+|---|---|
+| `AGENT_API_KEY` | A long random string. |
+| `AGENT_AUTHOR` | The GitHub username that owns the agent samples. |
+| `AGENT_OWNER_UID` | The Firebase UID of that account. |
+
+The agent sends `Authorization: Bearer <AGENT_API_KEY>` to `POST /api/exercises`. The server checks that the user record for `AGENT_OWNER_UID` has the username `AGENT_AUTHOR`. The agent never has admin rights, even if the linked account is an admin. Admin routes reject the key.
+
+A GitHub rename does not update the stored username. Change the user record and `AGENT_AUTHOR` together.
+
 ## Security Notes
 
 * Privileged write operations are handled through authenticated API routes:
