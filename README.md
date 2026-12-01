@@ -84,6 +84,47 @@ Limits: the title has at most 150 characters. The text has at most 50,000 charac
 
 A reviewer (admin) can also send `topic` in a `PATCH` to move a sample to another topic. Both topic counts update. The agent cannot change the topic.
 
+## Sample Verifier
+
+The verifier runs pending samples and saves a pass or fail result. The Review page shows the result.
+
+* JavaScript and TypeScript samples run in a Docker container. The container has no network, no capabilities, a read-only file system, 256 MB of memory, and no environment variables. The default image is `node:24-alpine`.
+* YAML and JSON samples get a parser check. The check does not validate a schema.
+* A sample needs `expectedOutput` to run. The verifier compares the output after it removes CRLF and trailing whitespace.
+* A topic with no runner is skipped.
+* A result is out of date when the text hash changed after the check.
+
+Install Docker, then set `FIREBASE_SERVICE_ACCOUNT_JSON` and run:
+
+```bash
+yarn verify:pending
+```
+
+Add `--dry-run` to print results without saving them. Add `--force` to check samples again.
+
+## Drafting Agent
+
+The agent drafts a sample, tests it in the sandbox, reviews it with a second model call, validates it, and submits it. It stops after three attempts. It stops at once when the content already exists.
+
+| Variable | Use |
+|---|---|
+| `ANTHROPIC_API_KEY` | The model client only. |
+| `AGENT_API_KEY` | The submit step only. The model and the sandbox never get it. |
+| `AGENT_MODEL` | Optional. The default is `claude-sonnet-5-5`. |
+| `AGENT_BASE_URL` | Optional. The default is `http://localhost:3000`. |
+
+```bash
+node scripts/agent/cli.ts --topic javascript --idea "debounce a function"
+```
+
+Add `--allow-unverified` for a topic with no runner.
+
+To measure draft quality, run the 20 cases in `scripts/agent/evals/cases.json`. The script drafts and tests each case once. It does not submit.
+
+```bash
+node scripts/agent/eval.ts
+```
+
 ## Agent Access
 
 An agent can submit samples with an API key. Humans keep using the web form and GitHub sign-in.
