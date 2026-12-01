@@ -57,6 +57,33 @@ yarn lint
 yarn build
 ```
 
+## Contributor API
+
+These routes accept a human Firebase token or the agent key (see Agent Access).
+
+| Route | Purpose |
+|---|---|
+| `GET /api/topics` | Lists active topics. No sign-in needed. |
+| `POST /api/exercises/validate` | Checks a submission and returns every error. Saves nothing. |
+| `POST /api/exercises` | Creates a sample. Returns `{ ok, slug }`. |
+| `PATCH /api/exercises/[slug]` | Updates a sample. Admins, and the agent for its own samples. |
+| `DELETE /api/exercises/[slug]` | Admin only. Deletes a sample and frees its content hash. |
+
+Submission fields: `title`, `topic`, `text`, `source`, and the optional `practiceLinks`, `category`, `difficulty` and `expectedOutput`. `expectedOutput` is the exact output of the code. A verifier compares it with the real output.
+
+Status codes:
+
+* 400: invalid input. The response has an `errors` list with every problem.
+* 401: missing or invalid credentials.
+* 403: not allowed.
+* 409: the content already exists. The response has `existingSlug`.
+* 413: the body is larger than 100 KB.
+* 429: more than 20 requests in one minute for one user. The server counts per instance, so treat this as a soft limit.
+
+Limits: the title has at most 150 characters. The text has at most 50,000 characters. `expectedOutput` has at most 10,000 characters.
+
+A reviewer (admin) can also send `topic` in a `PATCH` to move a sample to another topic. Both topic counts update. The agent cannot change the topic.
+
 ## Agent Access
 
 An agent can submit samples with an API key. Humans keep using the web form and GitHub sign-in.
