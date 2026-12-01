@@ -32,6 +32,12 @@ yarn-error.log*
 
 # firebase admin service account keys
 *firebase-adminsdk*.json
+*-key.json
+local-key.json
+
+# firebase emulator logs
+firestore-debug.log
+firebase-debug.log
 
 # vercel
 .vercel
