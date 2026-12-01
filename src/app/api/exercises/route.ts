@@ -3,77 +3,58 @@ import { requireSubmitter } from "../../../lib/server/firebase-auth";
 import {
   createExercise,
   DuplicateContentError,
+  TopicNotFoundError,
 } from "../../../lib/server/firestore-admin";
-import {
-  ExercisePracticeLink,
-  ExerciseSource,
-} from "../../../lib/interfaces/Exercise";
-import {
-  parseCategory,
-  parseDifficulty,
-  parsePracticeLinks,
-  parseSource,
-} from "../../../lib/server/exercise-parsers";
-
-interface CreateExerciseRequestBody {
-  title?: string;
-  topic?: string;
-  text?: string;
-  practiceLinks?: unknown;
-  category?: unknown;
-  difficulty?: unknown;
-  source?: unknown;
-}
+import { validateSubmission } from "../../../lib/server/exercise-parsers";
 
 export async function POST(request: Request) {
   try {
     const user = await requireSubmitter(request);
 
-    const body = (await request.json()) as CreateExerciseRequestBody;
-    const title = body.title?.trim();
-    const topic = body.topic?.trim();
-    const text = body.text ?? "";
-
-    if (!title || !topic || !text.trim()) {
-      return NextResponse.json(
-        { error: "Title, topic and text are required" },
-        { status: 400 },
-      );
-    }
-
-    let source: ExerciseSource;
-    let practiceLinks: ExercisePracticeLink[] | undefined;
-    let category: string | undefined;
-    let difficulty: 1 | 2 | 3 | undefined;
+    let body: unknown;
     try {
-      source = parseSource(body.source);
-      practiceLinks = parsePracticeLinks(body.practiceLinks);
-      category = parseCategory(body.category);
-      difficulty = parseDifficulty(body.difficulty);
-    } catch (error) {
+      body = await request.json();
+    } catch {
       return NextResponse.json(
-        { error: error instanceof Error ? error.message : "Invalid input" },
+        {
+          error: "Request body must be valid JSON",
+          errors: ["Request body must be valid JSON"],
+        },
         { status: 400 },
       );
     }
 
-    await createExercise({
-      title,
-      topicSlug: topic,
-      text,
+    const { errors, value } = validateSubmission(body);
+    if (!value) {
+      return NextResponse.json({ error: errors[0], errors }, { status: 400 });
+    }
+
+    const slug = await createExercise({
+      title: value.title,
+      topicSlug: value.topicSlug,
+      text: value.text,
       author: user.username,
-      source,
-      practiceLinks,
-      category,
-      difficulty,
+      source: value.source,
+      practiceLinks: value.practiceLinks,
+      category: value.category,
+      difficulty: value.difficulty,
     });
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, slug });
   } catch (error) {
     if (error instanceof DuplicateContentError) {
       return NextResponse.json(
-        { error: "An exercise with the same content already exists" },
+        {
+          error: "An exercise with the same content already exists",
+          existingSlug: error.existingSlug,
+        },
         { status: 409 },
+      );
+    }
+    if (error instanceof TopicNotFoundError) {
+      return NextResponse.json(
+        { error: "Topic not found", errors: ["Topic not found"] },
+        { status: 400 },
       );
     }
 

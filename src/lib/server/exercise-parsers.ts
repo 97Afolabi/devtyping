@@ -113,3 +113,71 @@ export function parsePracticeLinks(
     return item as ExercisePracticeLink;
   });
 }
+
+export interface ValidatedSubmission {
+  title: string;
+  topicSlug: string;
+  text: string;
+  source: ExerciseSource;
+  practiceLinks?: ExercisePracticeLink[];
+  category?: string;
+  difficulty?: 1 | 2 | 3;
+}
+
+function collectError(errors: string[], run: () => void): void {
+  try {
+    run();
+  } catch (error) {
+    errors.push(error instanceof Error ? error.message : "Invalid input");
+  }
+}
+
+// Collects every error, so the caller can fix all of them in one pass.
+export function validateSubmission(body: unknown): {
+  errors: string[];
+  value?: ValidatedSubmission;
+} {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return { errors: ["Request body must be a JSON object"] };
+  }
+
+  const input = body as Record<string, unknown>;
+  const errors: string[] = [];
+
+  const title = typeof input.title === "string" ? input.title.trim() : "";
+  const topicSlug = typeof input.topic === "string" ? input.topic.trim() : "";
+  const text = typeof input.text === "string" ? input.text : "";
+
+  if (!title) errors.push("title is required");
+  if (!topicSlug) errors.push("topic is required");
+  if (!text.trim()) errors.push("text is required");
+
+  let source: ExerciseSource | undefined;
+  let practiceLinks: ExercisePracticeLink[] | undefined;
+  let category: string | undefined;
+  let difficulty: 1 | 2 | 3 | undefined;
+  collectError(errors, () => (source = parseSource(input.source)));
+  collectError(
+    errors,
+    () => (practiceLinks = parsePracticeLinks(input.practiceLinks)),
+  );
+  collectError(errors, () => (category = parseCategory(input.category)));
+  collectError(errors, () => (difficulty = parseDifficulty(input.difficulty)));
+
+  if (errors.length > 0 || !source) {
+    return { errors };
+  }
+
+  return {
+    errors,
+    value: {
+      title,
+      topicSlug,
+      text,
+      source,
+      practiceLinks,
+      category,
+      difficulty,
+    },
+  };
+}

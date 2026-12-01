@@ -97,7 +97,7 @@ describe("createExercise", () => {
     await createExercise(baseInput);
     await expect(
       createExercise({ ...baseInput, text: "def sub(a, b):\n  return a - b" }),
-    ).resolves.toBeUndefined();
+    ).resolves.toMatch(/^add-numbers-\d{10}$/);
   });
 
   it("accepts only one of two concurrent identical submissions", async () => {

@@ -15,6 +15,13 @@ export class DuplicateContentError extends Error {
   }
 }
 
+export class TopicNotFoundError extends Error {
+  constructor() {
+    super("Topic not found");
+    this.name = "TopicNotFoundError";
+  }
+}
+
 export class ExerciseNotFoundError extends Error {
   constructor() {
     super("Exercise not found");
@@ -75,7 +82,7 @@ export async function createTopic(input: CreateTopicInput): Promise<void> {
 
 export async function createExercise(
   input: CreateExerciseInput,
-): Promise<void> {
+): Promise<string> {
   const slug = generateExerciseSlug(input.title);
   const now = new Date();
 
@@ -83,7 +90,7 @@ export async function createExercise(
     const topicRef = adminDb.collection("topics").doc(input.topicSlug);
     const topicSnap = await transaction.get(topicRef);
     if (!topicSnap.exists) {
-      throw new Error("Topic not found");
+      throw new TopicNotFoundError();
     }
 
     const summaryRef = adminDb.collection("exercises").doc(slug);
@@ -139,6 +146,34 @@ export async function createExercise(
       updatedAt: now,
     });
   });
+
+  return slug;
+}
+
+// Read-only pre-check for the validate route. createExercise stays the
+// authority, because another submission can arrive after this check.
+export async function findSubmissionConflicts(
+  topicSlug: string,
+  text: string,
+): Promise<string[]> {
+  const conflicts: string[] = [];
+
+  const hash = computeContentHash(adjustSpaces(text));
+  const [topicSnap, hashSnap] = await Promise.all([
+    adminDb.collection("topics").doc(topicSlug).get(),
+    adminDb.collection("content_hashes").doc(hash).get(),
+  ]);
+
+  if (!topicSnap.exists) {
+    conflicts.push("Topic not found");
+  }
+  if (hashSnap.exists) {
+    conflicts.push(
+      `An exercise with the same content already exists (${hashSnap.get("slug")})`,
+    );
+  }
+
+  return conflicts;
 }
 
 export async function toggleExerciseStatus(slug: string): Promise<{
