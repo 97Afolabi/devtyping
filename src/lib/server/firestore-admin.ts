@@ -5,7 +5,15 @@ import {
   generateSlug,
 } from "../constants/strings";
 import { ExercisePracticeLink, ExerciseSource } from "../interfaces/Exercise";
+import { computeContentHash } from "./content-hash";
 import { adminDb } from "./firebase-admin";
+
+export class DuplicateContentError extends Error {
+  constructor(public readonly existingSlug: string) {
+    super("An exercise with the same content already exists");
+    this.name = "DuplicateContentError";
+  }
+}
 
 interface CreateTopicInput {
   title: string;
@@ -61,6 +69,16 @@ export async function createExercise(
     const detailRef = adminDb.collection("exercise_details").doc(slug);
     const normalizedText = adjustSpaces(input.text);
     const lineCount = normalizedText.split("\n").length;
+    const contentHash = computeContentHash(normalizedText);
+    const hashRef = adminDb.collection("content_hashes").doc(contentHash);
+
+    // All reads must happen before any write in a transaction.
+    const hashSnap = await transaction.get(hashRef);
+    if (hashSnap.exists) {
+      throw new DuplicateContentError(hashSnap.get("slug"));
+    }
+
+    transaction.create(hashRef, { slug });
 
     transaction.set(
       summaryRef,
@@ -84,6 +102,7 @@ export async function createExercise(
       {
         slug,
         text: normalizedText,
+        contentHash,
         lineCount,
         ...(input.practiceLinks?.length
           ? { practiceLinks: input.practiceLinks }
