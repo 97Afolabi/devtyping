@@ -1,22 +1,19 @@
 import { NextResponse } from "next/server";
 import { requireSubmitter } from "../../../../lib/server/firebase-auth";
 import { findSubmissionConflicts } from "../../../../lib/server/firestore-admin";
+import { readGuardedBody } from "../../../../lib/server/api-guard";
 import { validateSubmission } from "../../../../lib/server/exercise-parsers";
 
 // Checks a submission without saving it. Returns every error in one response.
 export async function POST(request: Request) {
   try {
-    await requireSubmitter(request);
+    const user = await requireSubmitter(request);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json({
-        valid: false,
-        errors: ["Request body must be valid JSON"],
-      });
+    const guarded = await readGuardedBody(request, `submit:${user.username}`);
+    if ("response" in guarded) {
+      return guarded.response;
     }
+    const body = guarded.body;
 
     const { errors, value } = validateSubmission(body);
     if (!value) {

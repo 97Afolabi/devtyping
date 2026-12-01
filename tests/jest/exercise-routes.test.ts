@@ -1,5 +1,6 @@
 import { POST as createRoute } from "../../src/app/api/exercises/route";
 import { POST as validateRoute } from "../../src/app/api/exercises/validate/route";
+import { resetRateLimits } from "../../src/lib/server/request-limits";
 import { requireSubmitter } from "../../src/lib/server/firebase-auth";
 import {
   createExercise,
@@ -37,6 +38,7 @@ const post = (route: (request: Request) => Promise<Response>, body: unknown) =>
   );
 
 beforeEach(() => {
+  resetRateLimits();
   (requireSubmitter as jest.Mock).mockResolvedValue({
     username: "alice",
     isAdmin: false,
@@ -85,6 +87,27 @@ describe("POST /api/exercises", () => {
     (createExercise as jest.Mock).mockRejectedValue(new TopicNotFoundError());
 
     expect((await post(createRoute, validBody)).status).toBe(400);
+  });
+
+  it("returns 413 for a body over the size limit", async () => {
+    const response = await post(createRoute, {
+      ...validBody,
+      text: "x".repeat(150_000),
+    });
+
+    expect(response.status).toBe(413);
+  });
+
+  it("returns 429 after too many submissions", async () => {
+    (createExercise as jest.Mock).mockResolvedValue("slug");
+    for (let i = 0; i < 20; i += 1) {
+      expect((await post(createRoute, validBody)).status).toBe(200);
+    }
+
+    const response = await post(createRoute, validBody);
+
+    expect(response.status).toBe(429);
+    expect(Number(response.headers.get("retry-after"))).toBeGreaterThan(0);
   });
 
   it("returns 401 when authentication fails", async () => {

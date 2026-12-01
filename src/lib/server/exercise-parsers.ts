@@ -131,6 +131,9 @@ export function parsePracticeLinks(
   });
 }
 
+export const MAX_TITLE_LENGTH = 150;
+export const MAX_TEXT_LENGTH = 50_000;
+
 export interface ValidatedSubmission {
   title: string;
   topicSlug: string;
@@ -167,8 +170,14 @@ export function validateSubmission(body: unknown): {
   const text = typeof input.text === "string" ? input.text : "";
 
   if (!title) errors.push("title is required");
+  if (title.length > MAX_TITLE_LENGTH) {
+    errors.push(`title must be at most ${MAX_TITLE_LENGTH} characters`);
+  }
   if (!topicSlug) errors.push("topic is required");
   if (!text.trim()) errors.push("text is required");
+  if (text.length > MAX_TEXT_LENGTH) {
+    errors.push(`text must be at most ${MAX_TEXT_LENGTH} characters`);
+  }
 
   let source: ExerciseSource | undefined;
   let practiceLinks: ExercisePracticeLink[] | undefined;

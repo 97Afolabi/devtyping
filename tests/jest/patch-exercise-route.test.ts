@@ -1,4 +1,5 @@
 import { PATCH } from "../../src/app/api/exercises/[slug]/route";
+import { resetRateLimits } from "../../src/lib/server/request-limits";
 import { requireSubmitter } from "../../src/lib/server/firebase-auth";
 import {
   DuplicateContentError,
@@ -28,6 +29,7 @@ function patch(body: unknown) {
 
 describe("PATCH /api/exercises/[slug]", () => {
   beforeEach(() => {
+    resetRateLimits();
     (requireSubmitter as jest.Mock).mockResolvedValue({
       username: "admin",
       isAdmin: true,
@@ -52,6 +54,10 @@ describe("PATCH /api/exercises/[slug]", () => {
     );
 
     expect((await patch({ title: "New" })).status).toBe(401);
+  });
+
+  it("returns 400 when the body is not an object", async () => {
+    expect((await patch(null)).status).toBe(400);
   });
 
   it("returns 400 for an empty update", async () => {

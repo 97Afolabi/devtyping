@@ -5,24 +5,18 @@ import {
   DuplicateContentError,
   TopicNotFoundError,
 } from "../../../lib/server/firestore-admin";
+import { readGuardedBody } from "../../../lib/server/api-guard";
 import { validateSubmission } from "../../../lib/server/exercise-parsers";
 
 export async function POST(request: Request) {
   try {
     const user = await requireSubmitter(request);
 
-    let body: unknown;
-    try {
-      body = await request.json();
-    } catch {
-      return NextResponse.json(
-        {
-          error: "Request body must be valid JSON",
-          errors: ["Request body must be valid JSON"],
-        },
-        { status: 400 },
-      );
+    const guarded = await readGuardedBody(request, `submit:${user.username}`);
+    if ("response" in guarded) {
+      return guarded.response;
     }
+    const body = guarded.body;
 
     const { errors, value } = validateSubmission(body);
     if (!value) {

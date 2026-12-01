@@ -8,6 +8,7 @@ import {
   updateExercise,
   UpdateExerciseInput,
 } from "../../../../lib/server/firestore-admin";
+import { readGuardedBody } from "../../../../lib/server/api-guard";
 import {
   parseCategory,
   parseDifficulty,
@@ -19,7 +20,11 @@ type ExerciseRouteContext = {
   params: Promise<{ slug: string }>;
 };
 
-function parseUpdateBody(body: Record<string, unknown>): UpdateExerciseInput {
+function parseUpdateBody(value: unknown): UpdateExerciseInput {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error("Request body must be a JSON object");
+  }
+  const body = value as Record<string, unknown>;
   const input: UpdateExerciseInput = {};
 
   if (body.title !== undefined) {
@@ -61,10 +66,17 @@ export async function PATCH(request: Request, context: ExerciseRouteContext) {
 
     const { slug } = await context.params;
 
+    const guarded = await readGuardedBody(
+      request,
+      `submit:${submitter.username}`,
+    );
+    if ("response" in guarded) {
+      return guarded.response;
+    }
+
     let input: UpdateExerciseInput;
     try {
-      const body = (await request.json()) as Record<string, unknown>;
-      input = parseUpdateBody(body);
+      input = parseUpdateBody(guarded.body);
     } catch (error) {
       return NextResponse.json(
         { error: error instanceof Error ? error.message : "Invalid input" },

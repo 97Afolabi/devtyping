@@ -50,6 +50,18 @@ describe("validateSubmission", () => {
     ).toMatch(/at most 10000/);
   });
 
+  it("rejects a title and text over the length limits", () => {
+    const { errors } = validateSubmission({
+      ...validBody,
+      title: "t".repeat(151),
+      text: "x".repeat(50_001),
+    });
+    expect(errors).toEqual([
+      "title must be at most 150 characters",
+      "text must be at most 50000 characters",
+    ]);
+  });
+
   it("rejects a body that is not an object", () => {
     expect(validateSubmission("text").errors).toEqual([
       "Request body must be a JSON object",
