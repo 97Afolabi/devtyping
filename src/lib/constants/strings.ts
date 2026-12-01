@@ -54,8 +54,6 @@ export function adjustSpaces(input: string): string {
     input
       // reduce line breaks
       .replaceAll("\n\n\n", "\n\n")
-      // convert 4 spaces to 2
-      .replaceAll("    ", "  ")
       // convert tabs to spaces
       .replaceAll("\t", "  ")
   );

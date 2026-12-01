@@ -36,8 +36,18 @@ describe("strings utilities", () => {
     expect(slug).toMatch(/^sample-exercise-\d{10}$/);
   });
 
-  it("normalizes spaces and line breaks", () => {
-    expect(adjustSpaces("a\n\n\n b\t    c")).toBe("a\n\n b    c");
+  it("reduces line breaks and converts tabs to two spaces", () => {
+    expect(adjustSpaces("a\n\n\n b\t    c")).toBe("a\n\n b      c");
+  });
+
+  it("keeps nested two-space indentation", () => {
+    const yaml = "spec:\n  containers:\n    - name: app\n      image: nginx";
+    expect(adjustSpaces(yaml)).toBe(yaml);
+  });
+
+  it("gives the same result when run twice", () => {
+    const once = adjustSpaces("a:\n\tb:\n\t\tc: 1");
+    expect(adjustSpaces(once)).toBe(once);
   });
 
   it("leaves short descriptions untouched", () => {
