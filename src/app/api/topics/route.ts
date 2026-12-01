@@ -1,11 +1,25 @@
 import { NextResponse } from "next/server";
 import { requireAdminUser } from "../../../lib/server/firebase-auth";
 import { createTopic } from "../../../lib/server/firestore-admin";
+import { listActiveTopics } from "../../../lib/server/firestore-read";
 
 interface CreateTopicRequestBody {
   title?: string;
   summary?: string;
   description?: string;
+}
+
+// Public list of topics. The agent uses it to pick a topic slug.
+export async function GET() {
+  try {
+    const topics = await listActiveTopics();
+    return NextResponse.json({ topics });
+  } catch {
+    return NextResponse.json(
+      { error: "Unable to list topics" },
+      { status: 500 },
+    );
+  }
 }
 
 export async function POST(request: Request) {
