@@ -15,6 +15,27 @@ export class DuplicateContentError extends Error {
   }
 }
 
+export class ExerciseNotFoundError extends Error {
+  constructor() {
+    super("Exercise not found");
+    this.name = "ExerciseNotFoundError";
+  }
+}
+
+export class ExerciseForbiddenError extends Error {
+  constructor() {
+    super("Forbidden");
+    this.name = "ExerciseForbiddenError";
+  }
+}
+
+export class BackfillRequiredError extends Error {
+  constructor() {
+    super("Content hash is missing. Run the backfill first.");
+    this.name = "BackfillRequiredError";
+  }
+}
+
 interface CreateTopicInput {
   title: string;
   summary: string;
@@ -159,5 +180,132 @@ export async function toggleExerciseStatus(slug: string): Promise<{
       isActive: nextActiveState,
       topicSlug: exerciseData.topicSlug,
     };
+  });
+}
+
+export interface UpdateExerciseInput {
+  title?: string;
+  text?: string;
+  practiceLinks?: ExercisePracticeLink[];
+  category?: string;
+  difficulty?: 1 | 2 | 3;
+}
+
+export interface UpdateActor {
+  username: string;
+  isAgent: boolean;
+}
+
+export async function updateExercise(
+  slug: string,
+  input: UpdateExerciseInput,
+  actor: UpdateActor,
+): Promise<{ isActive: boolean }> {
+  return await adminDb.runTransaction(async (transaction) => {
+    const exerciseRef = adminDb.collection("exercises").doc(slug);
+    const detailRef = adminDb.collection("exercise_details").doc(slug);
+
+    // All reads must happen before any write in a transaction.
+    const [exerciseSnap, detailSnap] = await Promise.all([
+      transaction.get(exerciseRef),
+      transaction.get(detailRef),
+    ]);
+    if (!exerciseSnap.exists || !detailSnap.exists) {
+      throw new ExerciseNotFoundError();
+    }
+
+    const exercise = exerciseSnap.data() as {
+      author: string;
+      isActive: boolean;
+      topicSlug: string;
+    };
+    if (actor.isAgent && exercise.author !== actor.username) {
+      throw new ExerciseForbiddenError();
+    }
+
+    const detailUpdate: Record<string, unknown> = {};
+    const hashRecordsToWrite: (() => void)[] = [];
+
+    if (input.text !== undefined) {
+      const oldHash = detailSnap.get("contentHash") as string | undefined;
+      if (!oldHash) {
+        throw new BackfillRequiredError();
+      }
+
+      const normalizedText = adjustSpaces(input.text);
+      const newHash = computeContentHash(normalizedText);
+      detailUpdate.text = normalizedText;
+      detailUpdate.lineCount = normalizedText.split("\n").length;
+
+      if (newHash !== oldHash) {
+        const newHashRef = adminDb.collection("content_hashes").doc(newHash);
+        const oldHashRef = adminDb.collection("content_hashes").doc(oldHash);
+        const [newHashSnap, oldHashSnap, legacySnap] = await Promise.all([
+          transaction.get(newHashRef),
+          transaction.get(oldHashRef),
+          transaction.get(
+            adminDb
+              .collection("exercise_details")
+              .where("contentHash", "==", oldHash)
+              .limit(2),
+          ),
+        ]);
+
+        if (newHashSnap.exists && newHashSnap.get("slug") !== slug) {
+          throw new DuplicateContentError(newHashSnap.get("slug"));
+        }
+
+        const legacySlug = legacySnap.docs
+          .map((doc) => doc.id)
+          .find((id) => id !== slug);
+
+        detailUpdate.contentHash = newHash;
+        hashRecordsToWrite.push(() => transaction.set(newHashRef, { slug }));
+        // Change the old record only when it belongs to this exercise.
+        if (oldHashSnap.exists && oldHashSnap.get("slug") === slug) {
+          hashRecordsToWrite.push(() =>
+            legacySlug
+              ? transaction.set(oldHashRef, { slug: legacySlug })
+              : transaction.delete(oldHashRef),
+          );
+        }
+      }
+    }
+
+    if (input.practiceLinks !== undefined) {
+      detailUpdate.practiceLinks = input.practiceLinks;
+    }
+    if (input.category !== undefined) {
+      detailUpdate.category = input.category;
+    }
+    if (input.difficulty !== undefined) {
+      detailUpdate.difficulty = input.difficulty;
+    }
+
+    const now = new Date();
+    // An agent change to a live sample returns it to inactive until approved.
+    const deactivate = actor.isAgent && exercise.isActive;
+    const exerciseUpdate: Record<string, unknown> = { updatedAt: now };
+    if (input.title !== undefined) {
+      exerciseUpdate.title = input.title;
+    }
+    if (deactivate) {
+      exerciseUpdate.isActive = false;
+    }
+
+    hashRecordsToWrite.forEach((write) => write());
+    if (Object.keys(detailUpdate).length > 0) {
+      transaction.update(detailRef, detailUpdate);
+    }
+    transaction.update(exerciseRef, exerciseUpdate);
+    if (deactivate) {
+      transaction.update(adminDb.collection("topics").doc(exercise.topicSlug), {
+        countActive: FieldValue.increment(-1),
+        countInactive: FieldValue.increment(1),
+        updatedAt: now,
+      });
+    }
+
+    return { isActive: deactivate ? false : exercise.isActive };
   });
 }
