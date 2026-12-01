@@ -38,6 +38,7 @@ export async function POST(request: Request) {
       practiceLinks: value.practiceLinks,
       category: value.category,
       difficulty: value.difficulty,
+      expectedOutput: value.expectedOutput,
     });
 
     return NextResponse.json({ ok: true, slug });

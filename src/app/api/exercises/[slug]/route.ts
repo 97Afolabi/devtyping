@@ -11,6 +11,7 @@ import {
 import {
   parseCategory,
   parseDifficulty,
+  parseExpectedOutput,
   parsePracticeLinks,
 } from "../../../../lib/server/exercise-parsers";
 
@@ -36,6 +37,7 @@ function parseUpdateBody(body: Record<string, unknown>): UpdateExerciseInput {
   input.practiceLinks = parsePracticeLinks(body.practiceLinks);
   input.category = parseCategory(body.category);
   input.difficulty = parseDifficulty(body.difficulty);
+  input.expectedOutput = parseExpectedOutput(body.expectedOutput);
 
   const definedKeys = Object.keys(input).filter(
     (key) => input[key as keyof UpdateExerciseInput] !== undefined,

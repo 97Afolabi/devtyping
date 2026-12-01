@@ -74,6 +74,23 @@ export function parseDifficulty(value: unknown): 1 | 2 | 3 | undefined {
   return value as 1 | 2 | 3;
 }
 
+export const MAX_EXPECTED_OUTPUT_LENGTH = 10_000;
+
+export function parseExpectedOutput(value: unknown): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error("expectedOutput must be a non-empty string");
+  }
+  if (value.length > MAX_EXPECTED_OUTPUT_LENGTH) {
+    throw new Error(
+      `expectedOutput must be at most ${MAX_EXPECTED_OUTPUT_LENGTH} characters`,
+    );
+  }
+  return value;
+}
+
 const PRACTICE_LINK_PROVIDERS = new Set([
   "leetcode",
   "hackerrank",
@@ -122,6 +139,7 @@ export interface ValidatedSubmission {
   practiceLinks?: ExercisePracticeLink[];
   category?: string;
   difficulty?: 1 | 2 | 3;
+  expectedOutput?: string;
 }
 
 function collectError(errors: string[], run: () => void): void {
@@ -156,6 +174,7 @@ export function validateSubmission(body: unknown): {
   let practiceLinks: ExercisePracticeLink[] | undefined;
   let category: string | undefined;
   let difficulty: 1 | 2 | 3 | undefined;
+  let expectedOutput: string | undefined;
   collectError(errors, () => (source = parseSource(input.source)));
   collectError(
     errors,
@@ -163,6 +182,10 @@ export function validateSubmission(body: unknown): {
   );
   collectError(errors, () => (category = parseCategory(input.category)));
   collectError(errors, () => (difficulty = parseDifficulty(input.difficulty)));
+  collectError(
+    errors,
+    () => (expectedOutput = parseExpectedOutput(input.expectedOutput)),
+  );
 
   if (errors.length > 0 || !source) {
     return { errors };
@@ -178,6 +201,7 @@ export function validateSubmission(body: unknown): {
       practiceLinks,
       category,
       difficulty,
+      expectedOutput,
     },
   };
 }

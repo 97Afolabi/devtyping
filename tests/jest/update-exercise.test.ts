@@ -138,6 +138,17 @@ describe("updateExercise", () => {
     });
   });
 
+  it("updates expectedOutput without touching hash records", async () => {
+    seedExercise("a");
+
+    await updateExercise("a", { expectedOutput: "3" }, admin);
+
+    expect(store.get("exercise_details/a")).toMatchObject({
+      expectedOutput: "3",
+      contentHash: hashOf(OLD_TEXT),
+    });
+  });
+
   it("keeps the status for an admin update", async () => {
     seedExercise("a");
 

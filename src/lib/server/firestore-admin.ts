@@ -58,6 +58,7 @@ interface CreateExerciseInput {
   practiceLinks?: ExercisePracticeLink[];
   category?: string;
   difficulty?: 1 | 2 | 3;
+  expectedOutput?: string;
 }
 
 export async function createTopic(input: CreateTopicInput): Promise<void> {
@@ -137,6 +138,9 @@ export async function createExercise(
           : {}),
         ...(input.category ? { category: input.category } : {}),
         ...(input.difficulty ? { difficulty: input.difficulty } : {}),
+        ...(input.expectedOutput
+          ? { expectedOutput: input.expectedOutput }
+          : {}),
       },
       { merge: true },
     );
@@ -224,6 +228,7 @@ export interface UpdateExerciseInput {
   practiceLinks?: ExercisePracticeLink[];
   category?: string;
   difficulty?: 1 | 2 | 3;
+  expectedOutput?: string;
 }
 
 export interface UpdateActor {
@@ -315,6 +320,9 @@ export async function updateExercise(
     }
     if (input.difficulty !== undefined) {
       detailUpdate.difficulty = input.difficulty;
+    }
+    if (input.expectedOutput !== undefined) {
+      detailUpdate.expectedOutput = input.expectedOutput;
     }
 
     const now = new Date();

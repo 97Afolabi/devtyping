@@ -76,6 +76,12 @@ describe("createExercise", () => {
     expect(detail?.contentHash).toBe(hash);
   });
 
+  it("stores expectedOutput in the details", async () => {
+    const slug = await createExercise({ ...baseInput, expectedOutput: "3" });
+
+    expect(store.get(`exercise_details/${slug}`)?.expectedOutput).toBe("3");
+  });
+
   it("rejects the same content under another title", async () => {
     await createExercise(baseInput);
     await expect(

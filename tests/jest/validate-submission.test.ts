@@ -35,6 +35,21 @@ describe("validateSubmission", () => {
     expect(errors.length).toBeGreaterThanOrEqual(7);
   });
 
+  it("accepts and returns expectedOutput", () => {
+    const { value } = validateSubmission({ ...validBody, expectedOutput: "3" });
+    expect(value?.expectedOutput).toBe("3");
+  });
+
+  it("rejects an empty or oversized expectedOutput", () => {
+    expect(
+      validateSubmission({ ...validBody, expectedOutput: "  " }).errors,
+    ).toEqual(["expectedOutput must be a non-empty string"]);
+    expect(
+      validateSubmission({ ...validBody, expectedOutput: "x".repeat(10_001) })
+        .errors[0],
+    ).toMatch(/at most 10000/);
+  });
+
   it("rejects a body that is not an object", () => {
     expect(validateSubmission("text").errors).toEqual([
       "Request body must be a JSON object",
