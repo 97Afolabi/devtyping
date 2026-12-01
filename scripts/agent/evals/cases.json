@@ -1,0 +1,82 @@
+[
+  {
+    "topic": "javascript",
+    "idea": "debounce a function"
+  },
+  {
+    "topic": "javascript",
+    "idea": "memoize a pure function"
+  },
+  {
+    "topic": "javascript",
+    "idea": "flatten a nested array"
+  },
+  {
+    "topic": "javascript",
+    "idea": "group objects by a key"
+  },
+  {
+    "topic": "javascript",
+    "idea": "remove duplicates from an array"
+  },
+  {
+    "topic": "javascript",
+    "idea": "implement a simple event emitter"
+  },
+  {
+    "topic": "javascript",
+    "idea": "curry a function"
+  },
+  {
+    "topic": "javascript",
+    "idea": "deep clone an object"
+  },
+  {
+    "topic": "javascript",
+    "idea": "chunk an array into groups"
+  },
+  {
+    "topic": "javascript",
+    "idea": "retry an async function with a fixed delay"
+  },
+  {
+    "topic": "javascript",
+    "idea": "count word frequency in a string"
+  },
+  {
+    "topic": "javascript",
+    "idea": "implement binary search"
+  },
+  {
+    "topic": "typescript",
+    "idea": "a generic stack class"
+  },
+  {
+    "topic": "typescript",
+    "idea": "a type guard for a union type"
+  },
+  {
+    "topic": "typescript",
+    "idea": "a typed event map"
+  },
+  {
+    "topic": "typescript",
+    "idea": "a generic function that picks object keys"
+  },
+  {
+    "topic": "yaml",
+    "idea": "a Kubernetes deployment with two replicas"
+  },
+  {
+    "topic": "yaml",
+    "idea": "a Docker Compose file with a web service and a database"
+  },
+  {
+    "topic": "yaml",
+    "idea": "a GitHub Actions workflow that runs tests"
+  },
+  {
+    "topic": "json",
+    "idea": "a package manifest with scripts and dependencies"
+  }
+]
