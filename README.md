@@ -64,6 +64,7 @@ yarn build
   * `/api/exercises`
   * `/api/exercises/[slug]/status`
 * Firestore rules baseline is defined in `firestore.rules`.
+* `POST /api/exercises` rejects a sample when its content hash already exists. It returns HTTP 409. The check ignores the title, the slug and practice links. Line endings and trailing whitespace do not change the hash.
 
 ## Deploy on Vercel
 
