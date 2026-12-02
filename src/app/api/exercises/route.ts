@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireSubmitter } from "../../../lib/server/firebase-auth";
-import { createExercise } from "../../../lib/server/firestore-admin";
+import {
+  createExercise,
+  DuplicateContentError,
+} from "../../../lib/server/firestore-admin";
 import {
   ExercisePracticeLink,
   ExerciseSource,
@@ -173,6 +176,13 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
+    if (error instanceof DuplicateContentError) {
+      return NextResponse.json(
+        { error: "An exercise with the same content already exists" },
+        { status: 409 },
+      );
+    }
+
     const errorMessage =
       error instanceof Error ? error.message : "Unable to save exercise";
 
