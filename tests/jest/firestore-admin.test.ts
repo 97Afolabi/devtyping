@@ -5,6 +5,10 @@ import {
 import { computeContentHash } from "../../src/lib/server/content-hash";
 
 type Store = Map<string, Record<string, unknown>>;
+// The fake passes its own transaction object to the callback.
+// eslint-disable-next-line no-unused-vars
+type TransactionCallback = (transaction: FakeTransaction) => Promise<void>;
+type FakeTransaction = object;
 const store: Store = new Map();
 
 // Transactions run one at a time, like a Firestore transaction retry loop.
@@ -25,7 +29,7 @@ jest.mock("../../src/lib/server/firebase-admin", () => {
   return {
     adminDb: {
       collection: (name: string) => ({ doc: (id: string) => doc(name, id) }),
-      runTransaction: (fn: (t: unknown) => Promise<void>) => {
+      runTransaction: (fn: TransactionCallback) => {
         const run = queue.then(async () => {
           const writes: (() => void)[] = [];
           const transaction = {
