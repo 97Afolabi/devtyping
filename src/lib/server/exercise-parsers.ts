@@ -74,6 +74,23 @@ export function parseDifficulty(value: unknown): 1 | 2 | 3 | undefined {
   return value as 1 | 2 | 3;
 }
 
+export const MAX_EXPECTED_OUTPUT_LENGTH = 10_000;
+
+export function parseExpectedOutput(value: unknown): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error("expectedOutput must be a non-empty string");
+  }
+  if (value.length > MAX_EXPECTED_OUTPUT_LENGTH) {
+    throw new Error(
+      `expectedOutput must be at most ${MAX_EXPECTED_OUTPUT_LENGTH} characters`,
+    );
+  }
+  return value;
+}
+
 const PRACTICE_LINK_PROVIDERS = new Set([
   "leetcode",
   "hackerrank",
@@ -112,4 +129,88 @@ export function parsePracticeLinks(
 
     return item as ExercisePracticeLink;
   });
+}
+
+export const MAX_TITLE_LENGTH = 150;
+export const MAX_TEXT_LENGTH = 50_000;
+
+export interface ValidatedSubmission {
+  title: string;
+  topicSlug: string;
+  text: string;
+  source: ExerciseSource;
+  practiceLinks?: ExercisePracticeLink[];
+  category?: string;
+  difficulty?: 1 | 2 | 3;
+  expectedOutput?: string;
+}
+
+function collectError(errors: string[], run: () => void): void {
+  try {
+    run();
+  } catch (error) {
+    errors.push(error instanceof Error ? error.message : "Invalid input");
+  }
+}
+
+// Collects every error, so the caller can fix all of them in one pass.
+export function validateSubmission(body: unknown): {
+  errors: string[];
+  value?: ValidatedSubmission;
+} {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+    return { errors: ["Request body must be a JSON object"] };
+  }
+
+  const input = body as Record<string, unknown>;
+  const errors: string[] = [];
+
+  const title = typeof input.title === "string" ? input.title.trim() : "";
+  const topicSlug = typeof input.topic === "string" ? input.topic.trim() : "";
+  const text = typeof input.text === "string" ? input.text : "";
+
+  if (!title) errors.push("title is required");
+  if (title.length > MAX_TITLE_LENGTH) {
+    errors.push(`title must be at most ${MAX_TITLE_LENGTH} characters`);
+  }
+  if (!topicSlug) errors.push("topic is required");
+  if (!text.trim()) errors.push("text is required");
+  if (text.length > MAX_TEXT_LENGTH) {
+    errors.push(`text must be at most ${MAX_TEXT_LENGTH} characters`);
+  }
+
+  let source: ExerciseSource | undefined;
+  let practiceLinks: ExercisePracticeLink[] | undefined;
+  let category: string | undefined;
+  let difficulty: 1 | 2 | 3 | undefined;
+  let expectedOutput: string | undefined;
+  collectError(errors, () => (source = parseSource(input.source)));
+  collectError(
+    errors,
+    () => (practiceLinks = parsePracticeLinks(input.practiceLinks)),
+  );
+  collectError(errors, () => (category = parseCategory(input.category)));
+  collectError(errors, () => (difficulty = parseDifficulty(input.difficulty)));
+  collectError(
+    errors,
+    () => (expectedOutput = parseExpectedOutput(input.expectedOutput)),
+  );
+
+  if (errors.length > 0 || !source) {
+    return { errors };
+  }
+
+  return {
+    errors,
+    value: {
+      title,
+      topicSlug,
+      text,
+      source,
+      practiceLinks,
+      category,
+      difficulty,
+      expectedOutput,
+    },
+  };
 }

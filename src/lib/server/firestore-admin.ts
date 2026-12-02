@@ -18,6 +18,13 @@ export class DuplicateContentError extends Error {
   }
 }
 
+export class TopicNotFoundError extends Error {
+  constructor() {
+    super("Topic not found");
+    this.name = "TopicNotFoundError";
+  }
+}
+
 export class ExerciseNotFoundError extends Error {
   constructor() {
     super("Exercise not found");
@@ -54,6 +61,7 @@ interface CreateExerciseInput {
   practiceLinks?: ExercisePracticeLink[];
   category?: string;
   difficulty?: 1 | 2 | 3;
+  expectedOutput?: string;
 }
 
 export class TopicExistsError extends Error {
@@ -93,7 +101,7 @@ export async function createTopic(input: CreateTopicInput): Promise<void> {
 
 export async function createExercise(
   input: CreateExerciseInput,
-): Promise<void> {
+): Promise<string> {
   const slug = generateExerciseSlug(input.title);
   const now = new Date();
 
@@ -101,7 +109,7 @@ export async function createExercise(
     const topicRef = adminDb.collection("topics").doc(input.topicSlug);
     const topicSnap = await transaction.get(topicRef);
     if (!topicSnap.exists) {
-      throw new Error("Topic not found");
+      throw new TopicNotFoundError();
     }
 
     const summaryRef = adminDb.collection("exercises").doc(slug);
@@ -148,6 +156,9 @@ export async function createExercise(
           : {}),
         ...(input.category ? { category: input.category } : {}),
         ...(input.difficulty ? { difficulty: input.difficulty } : {}),
+        ...(input.expectedOutput
+          ? { expectedOutput: input.expectedOutput }
+          : {}),
       },
       { merge: true },
     );
@@ -157,6 +168,34 @@ export async function createExercise(
       updatedAt: now,
     });
   });
+
+  return slug;
+}
+
+// Read-only pre-check for the validate route. createExercise stays the
+// authority, because another submission can arrive after this check.
+export async function findSubmissionConflicts(
+  topicSlug: string,
+  text: string,
+): Promise<string[]> {
+  const conflicts: string[] = [];
+
+  const hash = computeContentHash(adjustSpaces(text));
+  const [topicSnap, hashSnap] = await Promise.all([
+    adminDb.collection("topics").doc(topicSlug).get(),
+    adminDb.collection("content_hashes").doc(hash).get(),
+  ]);
+
+  if (!topicSnap.exists) {
+    conflicts.push("Topic not found");
+  }
+  if (hashSnap.exists) {
+    conflicts.push(
+      `An exercise with the same content already exists (${hashSnap.get("slug")})`,
+    );
+  }
+
+  return conflicts;
 }
 
 export async function toggleExerciseStatus(slug: string): Promise<{
@@ -207,6 +246,9 @@ export interface UpdateExerciseInput {
   practiceLinks?: ExercisePracticeLink[];
   category?: string;
   difficulty?: 1 | 2 | 3;
+  expectedOutput?: string;
+  // Only a reviewer can move an exercise to another topic.
+  topicSlug?: string;
 }
 
 export interface UpdateActor {
@@ -239,6 +281,18 @@ export async function updateExercise(
     };
     if (actor.isAgent && exercise.author !== actor.username) {
       throw new ExerciseForbiddenError();
+    }
+
+    const movesTopic =
+      input.topicSlug !== undefined && input.topicSlug !== exercise.topicSlug;
+    const newTopicRef = input.topicSlug
+      ? adminDb.collection("topics").doc(input.topicSlug)
+      : undefined;
+    if (movesTopic && newTopicRef) {
+      const newTopicSnap = await transaction.get(newTopicRef);
+      if (!newTopicSnap.exists) {
+        throw new TopicNotFoundError();
+      }
     }
 
     const detailUpdate: Record<string, unknown> = {};
@@ -299,6 +353,9 @@ export async function updateExercise(
     if (input.difficulty !== undefined) {
       detailUpdate.difficulty = input.difficulty;
     }
+    if (input.expectedOutput !== undefined) {
+      detailUpdate.expectedOutput = input.expectedOutput;
+    }
 
     const now = new Date();
     // An agent change to a live sample returns it to inactive until approved.
@@ -309,6 +366,9 @@ export async function updateExercise(
     }
     if (deactivate) {
       exerciseUpdate.isActive = false;
+    }
+    if (movesTopic) {
+      exerciseUpdate.topicSlug = input.topicSlug;
     }
 
     hashRecordsToWrite.forEach((write) => write());
@@ -324,6 +384,77 @@ export async function updateExercise(
       });
     }
 
+    if (movesTopic && newTopicRef) {
+      const countField = exercise.isActive ? "countActive" : "countInactive";
+      transaction.update(adminDb.collection("topics").doc(exercise.topicSlug), {
+        [countField]: FieldValue.increment(-1),
+        updatedAt: now,
+      });
+      transaction.update(newTopicRef, {
+        [countField]: FieldValue.increment(1),
+        updatedAt: now,
+      });
+    }
+
     return { isActive: deactivate ? false : exercise.isActive };
+  });
+}
+
+export async function deleteExercise(
+  slug: string,
+): Promise<{ topicSlug: string }> {
+  return await adminDb.runTransaction(async (transaction) => {
+    const exerciseRef = adminDb.collection("exercises").doc(slug);
+    const detailRef = adminDb.collection("exercise_details").doc(slug);
+
+    // All reads must happen before any write in a transaction.
+    const [exerciseSnap, detailSnap] = await Promise.all([
+      transaction.get(exerciseRef),
+      transaction.get(detailRef),
+    ]);
+    if (!exerciseSnap.exists) {
+      throw new ExerciseNotFoundError();
+    }
+
+    const exercise = exerciseSnap.data() as {
+      isActive: boolean;
+      topicSlug: string;
+    };
+    const hash = detailSnap.get("contentHash") as string | undefined;
+
+    let hashWrite: (() => void) | undefined;
+    if (hash) {
+      const hashRef = adminDb.collection("content_hashes").doc(hash);
+      const [hashSnap, legacySnap] = await Promise.all([
+        transaction.get(hashRef),
+        transaction.get(
+          adminDb
+            .collection("exercise_details")
+            .where("contentHash", "==", hash)
+            .limit(2),
+        ),
+      ]);
+      if (hashSnap.exists && hashSnap.get("slug") === slug) {
+        const legacySlug = legacySnap.docs
+          .map((doc) => doc.id)
+          .find((id) => id !== slug);
+        // A legacy duplicate with the same content takes over the record.
+        hashWrite = () =>
+          legacySlug
+            ? transaction.set(hashRef, { slug: legacySlug })
+            : transaction.delete(hashRef);
+      }
+    }
+
+    hashWrite?.();
+    transaction.delete(exerciseRef);
+    transaction.delete(detailRef);
+    transaction.update(adminDb.collection("topics").doc(exercise.topicSlug), {
+      [exercise.isActive ? "countActive" : "countInactive"]:
+        FieldValue.increment(-1),
+      updatedAt: new Date(),
+    });
+
+    return { topicSlug: exercise.topicSlug };
   });
 }

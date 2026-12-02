@@ -36,6 +36,7 @@ export interface ExerciseDetails {
   category?: string;
   lineCount?: number;
   difficulty?: 1 | 2 | 3;
+  expectedOutput?: string;
 }
 
 // The full merged shape returned by exercise.getActive()/getInactive() —

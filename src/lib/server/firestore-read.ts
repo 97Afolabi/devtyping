@@ -6,6 +6,7 @@ import {
   ExerciseSummary,
 } from "../interfaces/Exercise";
 import { SampleUnselectedProp } from "../interfaces/Editor";
+import { TopicSummary } from "../interfaces/TopicSummary";
 import { adminDb } from "./firebase-admin";
 
 // Server Components can only pass plain objects and a few built-ins (Date,
@@ -191,4 +192,24 @@ export async function getNonOriginalExercises(): Promise<AttributionEntry[]> {
     );
     return [];
   }
+}
+
+export async function listActiveTopics(): Promise<TopicSummary[]> {
+  const snap = await adminDb
+    .collection("topics")
+    .where("isActive", "==", true)
+    .get();
+
+  return snap.docs
+    .map((doc) => {
+      const data = doc.data();
+      return {
+        slug: data.slug ?? doc.id,
+        title: data.title,
+        summary: data.summary ?? "",
+        countActive: data.countActive ?? 0,
+        countInactive: data.countInactive ?? 0,
+      };
+    })
+    .sort((a, b) => a.title.localeCompare(b.title));
 }
