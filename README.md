@@ -57,10 +57,22 @@ yarn lint
 yarn build
 ```
 
+## Managing Topics
+
+Only admins can add or edit topics. Admins see a Topics link in the menu.
+
+1. Open `/topics`. The page lists every topic with its slug and sample counts.
+2. Select **Add topic** to add a topic. A dialog opens with an empty form.
+3. Select **Edit** on a row to change a topic. The same dialog opens with the current values.
+4. Select **Save**. The list refreshes.
+
+An edit can change the title, the summary and the description. The slug stays the same, so the page address and the links to samples do not change. An edit never changes the sample counts or the status. `PATCH /api/topics/[slug]` is admin only. It returns 404 for an unknown topic.
+
 ## Security Notes
 
 * Privileged write operations are handled through authenticated API routes:
   * `/api/topics`
+  * `/api/topics/[slug]` (PATCH)
   * `/api/exercises`
   * `/api/exercises/[slug]/status`
 * Firestore rules baseline is defined in `firestore.rules`.
