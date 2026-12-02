@@ -10,6 +10,7 @@ import { exercise } from "../../lib/data/data";
 import Sidebar from "./Sidebar";
 import Timer from "./Timer";
 import { describeVerification } from "./verification";
+import { keepInView } from "./keepInView";
 
 // Solid colours chosen to meet 3:1 contrast against the white sections they
 // sit on (WCAG 1.4.11 non-text contrast).
@@ -30,6 +31,8 @@ export default function SampleSelected({
 }) {
   const router = useRouter();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const challengeRef = useRef<HTMLPreElement>(null);
+  const currentCharRef = useRef<HTMLElement>(null);
   const startTimeRef = useRef<number | null>(null);
   const keystrokeCountRef = useRef(0);
   const errorCountRef = useRef(0);
@@ -106,6 +109,13 @@ export default function SampleSelected({
     keystrokeCountRef.current = 0;
     errorCountRef.current = 0;
   }, [exerciseSlug]);
+
+  // Keep the character to type next visible in long samples.
+  useEffect(() => {
+    if (challengeRef.current && currentCharRef.current) {
+      keepInView(challengeRef.current, currentCharRef.current);
+    }
+  }, [inputValue, textInput]);
 
   const backHref = prefix ? `/${prefix}/${topicSlug}` : `/${topicSlug}`;
 
@@ -188,6 +198,7 @@ export default function SampleSelected({
       <>
         {beforeInput}
         <strong
+          ref={currentCharRef}
           style={{
             borderBottom: `3px double ${ERROR_COLOUR}`,
             fontSize: "18px",
@@ -259,7 +270,7 @@ export default function SampleSelected({
               ))}
             </div>
           )}
-          <pre className="p-2 max-h-full overflow-scroll">
+          <pre ref={challengeRef} className="p-2 max-h-full overflow-scroll">
             <code
               className="pb-10 text-start select-none text-gray-700"
               id="challenge"
