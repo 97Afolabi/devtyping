@@ -80,6 +80,7 @@ Set these environment variables on the server:
 The agent sends `Authorization: Bearer <AGENT_API_KEY>` to `POST /api/exercises`. The server checks that the user record for `AGENT_OWNER_UID` has the username `AGENT_AUTHOR`. The agent never has admin rights, even if the linked account is an admin. Admin routes reject the key.
 
 A GitHub rename does not update the stored username. Change the user record and `AGENT_AUTHOR` together.
+
 ## Managing Topics
 
 Only admins can add or edit topics. Admins see a Topics link in the menu.
