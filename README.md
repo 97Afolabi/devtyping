@@ -73,6 +73,7 @@ yarn build
   * `/api/exercises/[slug]/status`
 * Firestore rules baseline is defined in `firestore.rules`.
 * Clients cannot create exercises. Clients cannot write `exercise_details` or `content_hashes`. Only the Admin SDK writes them, through the API routes. Users cannot change their own `username`.
+* `POST /api/exercises` rejects a sample when its content hash already exists. It returns HTTP 409. The check ignores the title, the slug and practice links. Line endings and trailing whitespace do not change the hash.
 
 ## Deploy on Vercel
 
