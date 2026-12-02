@@ -3,6 +3,7 @@ import {
   Exercise,
   ExerciseDetails,
   ExerciseSummary,
+  Verification,
 } from "../interfaces/Exercise";
 import { firestoreExercise } from "./firebase/firestore/exercises";
 import { firestoreTopic } from "./firebase/firestore/topics";
@@ -95,6 +96,16 @@ export const topic = {
 };
 
 export const exercise = {
+  async getVerification(
+    slug: string,
+  ): Promise<{ verification?: Verification; contentHash?: string }> {
+    try {
+      return await firestoreExercise.findVerification(slug);
+    } catch {
+      return {};
+    }
+  },
+
   async getActive(slug: string): Promise<Exercise> {
     try {
       let exercise: Exercise;

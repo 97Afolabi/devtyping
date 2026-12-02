@@ -17,6 +17,7 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
+    "verify:pending": "node scripts/verify-pending.ts",
     "test:rules": "npx firebase-tools@14 emulators:exec --only firestore --project demo-devtyping \"jest --config jest.rules.config.cjs\"",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"
@@ -31,6 +32,7 @@
     "react-dom": "19.2.7"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "1.61.0",
     "@tailwindcss/postcss": "4.3.3",
@@ -50,7 +52,8 @@
     "jest-environment-jsdom": "30.4.1",
     "postcss": "8.5.25",
     "tailwindcss": "4.3.3",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "yaml": "^2.9.1"
   },
   "resolutions": {
     "postcss": "8.5.25",

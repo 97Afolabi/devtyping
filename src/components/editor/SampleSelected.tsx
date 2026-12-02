@@ -1,10 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Exercise, ExerciseSummary } from "../../lib/interfaces/Exercise";
+import {
+  Exercise,
+  ExerciseSummary,
+  Verification,
+} from "../../lib/interfaces/Exercise";
 import { exercise } from "../../lib/data/data";
 import Sidebar from "./Sidebar";
 import Timer from "./Timer";
+import { describeVerification } from "./verification";
 import { keepInView } from "./keepInView";
 
 // Solid colours chosen to meet 3:1 contrast against the white sections they
@@ -40,6 +45,11 @@ export default function SampleSelected({
   const [buttonText, setCopyButtonText] = useState("Copy");
   const [indicatorColour, setIndicatorColour] = useState(NEUTRAL_COLOUR);
   const [resultsMessage, setResultsMessage] = useState("");
+
+  const [verification, setVerification] = useState<{
+    verification?: Verification;
+    contentHash?: string;
+  } | null>(null);
 
   const [textInput, setTextInput] = useState(initialData?.text ?? "");
   const [title, setTitle] = useState(initialData?.title ?? "");
@@ -237,6 +247,14 @@ export default function SampleSelected({
           <p className="bg-white text-xs text-gray-600 px-4 py-1">
             Press Esc to exit this exercise.
           </p>
+          {prefix === "review" && verification && (
+            <VerificationLine
+              label={describeVerification(
+                verification.verification,
+                verification.contentHash,
+              )}
+            />
+          )}
           {practiceLinks.length > 0 && (
             <div className="flex flex-wrap gap-2 px-4 py-1 bg-white text-xs">
               {practiceLinks.map((link) => (
@@ -295,5 +313,26 @@ export default function SampleSelected({
         </p>
       </div>
     </>
+  );
+}
+
+const VERIFICATION_COLOURS = {
+  pass: "text-green-800",
+  fail: "text-red-700",
+  neutral: "text-gray-600",
+};
+
+function VerificationLine({
+  label,
+}: {
+  label: ReturnType<typeof describeVerification>;
+}) {
+  return (
+    <p
+      role="status"
+      className={`bg-white text-xs px-4 py-1 ${VERIFICATION_COLOURS[label.tone]}`}
+    >
+      {label.text}
+    </p>
   );
 }
