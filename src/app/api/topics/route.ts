@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireAdminUser } from "../../../lib/server/firebase-auth";
-import { createTopic } from "../../../lib/server/firestore-admin";
+import {
+  createTopic,
+  TopicExistsError,
+} from "../../../lib/server/firestore-admin";
 
 interface CreateTopicRequestBody {
   title?: string;
@@ -29,6 +32,10 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true });
   } catch (error) {
+    if (error instanceof TopicExistsError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+
     const errorMessage =
       error instanceof Error ? error.message : "Unable to create topic";
 
