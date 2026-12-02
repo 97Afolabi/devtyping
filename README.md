@@ -69,7 +69,7 @@ yarn build
 
 Only admins can add or edit topics. Admins see a Topics link in the menu.
 
-1. Open `/topics`. The page lists every topic with its slug and sample counts.
+1. Open `/topics`. The page lists the topics with their slugs and sample counts. It shows 10 topics on each page. Use **Previous** and **Next** to change the page.
 2. Select **Add topic** to add a topic. A dialog opens with an empty form.
 3. Select **Edit** on a row to change a topic. The same dialog opens with the current values.
 4. Select **Save**. The list refreshes.
