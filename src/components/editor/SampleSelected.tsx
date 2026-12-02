@@ -214,12 +214,9 @@ export default function SampleSelected({
         className="lg:basis-4/5 flex flex-col justify-between bg-slate-100 lg:max-2xl:rounded-r-lg max-lg:rounded-b-lg py-3"
         style={{ height: "85vh" }}
       >
-        <section
-          className="w-full font-mono font-semibold"
-          style={{ height: "90%" }}
-        >
+        <section className="w-full flex-1 min-h-0 flex flex-col font-mono font-semibold">
           <section
-            className="flex h-8 justify-between items-center py-1 px-4 bg-white"
+            className="flex h-8 shrink-0 justify-between items-center py-1 px-4 bg-white"
             style={{
               border: "1px solid " + indicatorColour,
             }}
@@ -234,11 +231,8 @@ export default function SampleSelected({
             </h1>
             <Timer isTyping={isTimerRunning}></Timer>
           </section>
-          <p className="bg-white text-xs text-gray-600 px-4 py-1">
-            Press Esc to exit this exercise.
-          </p>
           {practiceLinks.length > 0 && (
-            <div className="flex flex-wrap gap-2 px-4 py-1 bg-white text-xs">
+            <div className="flex shrink-0 flex-wrap gap-2 px-4 py-1 bg-white text-xs">
               {practiceLinks.map((link) => (
                 <a
                   key={link.url}
@@ -252,7 +246,7 @@ export default function SampleSelected({
               ))}
             </div>
           )}
-          <pre ref={challengeRef} className="p-2 max-h-full overflow-scroll">
+          <pre ref={challengeRef} className="p-2 flex-1 min-h-0 overflow-auto">
             <code
               className="pb-10 text-start select-none text-gray-700"
               id="challenge"
@@ -263,9 +257,8 @@ export default function SampleSelected({
           </pre>
         </section>
         <section
-          className="flex justify-center w-full bg-white py-2 px-4"
+          className="flex shrink-0 justify-center w-full bg-white py-2 px-4 mt-4 h-20"
           style={{
-            height: "10%",
             backgroundColor: indicatorColour,
           }}
         >
@@ -277,7 +270,7 @@ export default function SampleSelected({
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             onPaste={(e) => e.preventDefault()}
-            aria-label="Type the code shown above"
+            aria-label="Type the code shown above. Press Escape to exit this exercise."
           ></textarea>
           <button
             className="basis-1/12 bg-slate-800 rounded-r-lg text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
@@ -289,7 +282,7 @@ export default function SampleSelected({
         <p
           role="status"
           aria-live="polite"
-          className="text-center text-sm py-1"
+          className="shrink-0 text-center text-sm py-1"
         >
           {resultsMessage}
         </p>

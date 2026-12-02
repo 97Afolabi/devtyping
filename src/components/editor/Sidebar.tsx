@@ -46,7 +46,9 @@ export default function Sidebar({
       >
         {menuText}
       </Link>
-      <section className="flex flex-col justify-between">
+      <section
+        className={`flex flex-col gap-3 ${sampleSelected ? "mt-auto" : "justify-between"}`}
+      >
         {!sampleSelected && data.length > 0 && (
           <ListSamples data={data} prefix={prefix} slug={slug} />
         )}
@@ -67,9 +69,11 @@ export default function Sidebar({
         )}
 
         {contributors && contributors.length > 0 && (
-          <div className="max-h-1/6 w-full bg-white py-2 px-4">
-            <h4 className="mb-2 font-sans font-semibold">Contributors</h4>
-            <p>
+          <div className="w-full bg-white py-2 px-4">
+            <h4 className="mb-1 text-sm font-sans font-semibold">
+              Contributors
+            </h4>
+            <p className="text-sm">
               {contributors.map((user) => (
                 <a
                   href={`https://github.com/${user}`}
