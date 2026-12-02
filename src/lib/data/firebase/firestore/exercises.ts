@@ -1,64 +1,9 @@
 import { updateDoc } from "firebase/firestore";
-import { generateExerciseSlug } from "../../../constants/strings";
 import { SampleSelectedProp } from "../../../interfaces/Editor";
-import {
-  Exercise,
-  ExerciseDetails,
-  ExerciseSummary,
-} from "../../../interfaces/Exercise";
+import { ExerciseSummary } from "../../../interfaces/Exercise";
 import { firestore } from "./firestore";
 
 export const firestoreExercise = {
-  async save(data: Exercise) {
-    try {
-      const {
-        title,
-        topicSlug,
-        author,
-        downVotes,
-        upVotes,
-        isActive,
-        createdAt,
-        updatedAt,
-        prerequisite,
-        contributors,
-        text,
-      } = data;
-      const slug = generateExerciseSlug(data.title);
-
-      const summary: ExerciseSummary = {
-        slug,
-        title,
-        topicSlug,
-        author,
-        downVotes,
-        upVotes,
-        isActive,
-        createdAt,
-        updatedAt,
-      };
-      const details: ExerciseDetails = {
-        slug,
-        prerequisite,
-        contributors,
-        text,
-      };
-      // Filter out fields with undefined values
-      const filteredDetails = Object.fromEntries(
-        // eslint-disable-next-line no-unused-vars
-        Object.entries(details).filter(([_, value]) => value !== undefined),
-      );
-
-      await Promise.all([
-        firestore.save("exercises", summary),
-        firestore.save("exercise_details", filteredDetails),
-      ]);
-    } catch (e) {
-      console.error("Error adding document: ", e);
-      throw new Error("Error adding document");
-    }
-  },
-
   async findAllActive(topicSlug: string): Promise<ExerciseSummary[]> {
     try {
       const data = await firestore.findWhere<ExerciseSummary>(

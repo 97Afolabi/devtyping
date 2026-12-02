@@ -53,6 +53,7 @@ export default function AuthUser() {
   const { user, isReady } = useUserSession(undefined);
   const router = useRouter();
   const [username, setUsername] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     if (!isReady) {
@@ -61,13 +62,19 @@ export default function AuthUser() {
 
     if (!user) {
       setUsername("");
+      setIsAdmin(false);
       return;
     }
 
     try {
       const cachedUser = localStorage.getItem("dtUser");
       if (cachedUser) {
-        const parsedUser = JSON.parse(cachedUser) as { username?: string };
+        const parsedUser = JSON.parse(cachedUser) as {
+          username?: string;
+          isAdmin?: boolean;
+        };
+        // This only shows or hides a link. The server checks admin rights.
+        setIsAdmin(parsedUser.isAdmin === true);
         if (parsedUser.username) {
           setUsername(parsedUser.username);
           return;
@@ -91,6 +98,7 @@ export default function AuthUser() {
 
     localStorage.removeItem("dtUser");
     setUsername("");
+    setIsAdmin(false);
     router.refresh();
   };
 
@@ -104,6 +112,7 @@ export default function AuthUser() {
     if (data && data.slug) {
       const firestoreData = await firestoreUser.findById(data.slug);
       localStorage.setItem("dtUser", JSON.stringify(firestoreData));
+      setIsAdmin(firestoreData?.isAdmin === true);
       if (firestoreData?.username) {
         setUsername(firestoreData.username);
       }
@@ -128,6 +137,14 @@ export default function AuthUser() {
           <Link className="mx-1 hover:underline" href="/contribute">
             Contribute
           </Link>
+          {isAdmin && (
+            <>
+              {" • "}
+              <Link className="mx-1 hover:underline" href="/topics">
+                Topics
+              </Link>
+            </>
+          )}
           {" • "}
           <button
             type="button"

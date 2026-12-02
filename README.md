@@ -29,6 +29,14 @@ To learn more about Next.js, take a look at the following resources:
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
 
+## Firestore Rules Tests
+
+Rules tests run against the Firestore emulator. You need Java 11 or newer (Java 21 for firebase-tools 15 and newer).
+
+```bash
+yarn test:rules
+```
+
 ## Content Hash Backfill
 
 Each exercise has a `contentHash` in `exercise_details`. Each hash has a record in `content_hashes/{hash}` that holds the slug. Run the backfill once to add these to existing exercises.
@@ -73,13 +81,26 @@ The agent sends `Authorization: Bearer <AGENT_API_KEY>` to `POST /api/exercises`
 
 A GitHub rename does not update the stored username. Change the user record and `AGENT_AUTHOR` together.
 
+## Managing Topics
+
+Only admins can add or edit topics. Admins see a Topics link in the menu.
+
+1. Open `/topics`. The page lists the topics with their slugs and sample counts. It shows 10 topics on each page. Use **Previous** and **Next** to change the page.
+2. Select **Add topic** to add a topic. A dialog opens with an empty form.
+3. Select **Edit** on a row to change a topic. The same dialog opens with the current values.
+4. Select **Save**. The list refreshes.
+
+An edit can change the title, the summary and the description. The slug stays the same, so the page address and the links to samples do not change. An edit never changes the sample counts or the status. `PATCH /api/topics/[slug]` is admin only. It returns 404 for an unknown topic.
+
 ## Security Notes
 
 * Privileged write operations are handled through authenticated API routes:
   * `/api/topics`
+  * `/api/topics/[slug]` (PATCH)
   * `/api/exercises`
   * `/api/exercises/[slug]/status`
 * Firestore rules baseline is defined in `firestore.rules`.
+* Clients cannot create exercises. Clients cannot write `exercise_details` or `content_hashes`. Only the Admin SDK writes them, through the API routes. Users cannot change their own `username`.
 * `POST /api/exercises` rejects a sample when its content hash already exists. It returns HTTP 409. The check ignores the title, the slug and practice links. Line endings and trailing whitespace do not change the hash.
 
 ## Deploy on Vercel
