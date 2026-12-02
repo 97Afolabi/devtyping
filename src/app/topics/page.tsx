@@ -9,6 +9,7 @@ import TopicDialog, {
 } from "../../components/topics/TopicDialog";
 import Pagination from "../../components/Pagination";
 import { isAdmin } from "../../components/IsAuth";
+import PageLayout, { WideSection } from "../../components/layouts/PageLayout";
 import { paginate } from "../../lib/pagination";
 
 const TOPICS_PER_PAGE = 10;
@@ -58,19 +59,20 @@ const Topics = () => {
   };
 
   return (
-    <div className="flex justify-center min-h-screen mx-3 py-8">
-      <div className="w-full max-w-3xl">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-xl font-bold">Topics</h1>
-          <button
-            type="button"
-            onClick={openAdd}
-            className="bg-slate-600 hover:bg-slate-900 text-white font-bold py-2 px-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
-            Add topic
-          </button>
-        </div>
-
+    <PageLayout
+      title="Topics"
+      hideTitle
+      actions={
+        <button
+          type="button"
+          onClick={openAdd}
+          className="bg-slate-600 hover:bg-slate-900 text-white font-bold py-2 px-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        >
+          Add topic
+        </button>
+      }
+    >
+      <WideSection>
         {success.length > 0 && <SuccessMessage messages={success} />}
         {loadError && <ValidationError errors={[loadError]} />}
 
@@ -111,15 +113,14 @@ const Topics = () => {
           total={pageData.total}
           onPageChange={setPage}
         />
-      </div>
-
+      </WideSection>
       <TopicDialog
         open={dialogOpen}
         topic={editing}
         onClose={() => setDialogOpen(false)}
         onSaved={handleSaved}
       />
-    </div>
+    </PageLayout>
   );
 };
 

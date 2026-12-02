@@ -11,6 +11,7 @@ import {
 import SuccessMessage from "../../components/editor/SuccessMessage";
 import ValidationError from "../../components/editor/ValidationError";
 import { isAuth } from "../../components/IsAuth";
+import PageLayout, { WideSection } from "../../components/layouts/PageLayout";
 
 const PRACTICE_LINK_PROVIDERS: ExercisePracticeLink["provider"][] = [
   "leetcode",
@@ -103,7 +104,9 @@ const Contribute = () => {
   };
 
   const handleDifficultyUpdate = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setDifficulty(e.target.value === "" ? "" : (Number(e.target.value) as 1 | 2 | 3));
+    setDifficulty(
+      e.target.value === "" ? "" : (Number(e.target.value) as 1 | 2 | 3),
+    );
   };
 
   const handleSourceKindUpdate = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -143,7 +146,7 @@ const Contribute = () => {
     }
     if (sourceLicense !== "original" && !sourceAttribution.trim()) {
       newErrors.push(
-        "Attribution is required when the source licence isn't \"original\"",
+        'Attribution is required when the source licence isn\'t "original"',
       );
     }
 
@@ -206,306 +209,304 @@ const Contribute = () => {
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen mx-3">
-      <form onSubmit={handleFormSubmission} className="w-full max-w-lg">
-        {errors.length > 0 && <ValidationError errors={errors} />}
-        {success.length > 0 && <SuccessMessage messages={success} />}
-        <div className="flex flex-col md:flex-row">
-          <div className="w-full md:w-3/4 mb-4">
+    <PageLayout title="Contribute" hideTitle>
+      <WideSection>
+        <form onSubmit={handleFormSubmission} className="w-full">
+          {errors.length > 0 && <ValidationError errors={errors} />}
+          {success.length > 0 && <SuccessMessage messages={success} />}
+          <div className="flex flex-col md:flex-row">
+            <div className="w-full md:w-3/5 mb-4">
+              <label
+                htmlFor="title"
+                className="block text-gray-700 text-sm font-bold mb-2"
+              >
+                Title
+              </label>
+              <input
+                type="text"
+                id="title"
+                name="title"
+                value={title}
+                onChange={handleTitleUpdate}
+                className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                placeholder="Enter title"
+                required={true}
+              />
+            </div>
+
+            <div className="w-full md:w-2/5 md:pl-2 mb-4">
+              <label
+                htmlFor="topic"
+                className="block text-gray-700 text-sm font-bold mb-2"
+              >
+                Topic
+              </label>
+              <select
+                id="topic"
+                name="topic"
+                value={topic}
+                onChange={handleTopicUpdate}
+                className="block appearance-none w-full bg-white border border-gray-400 text-gray-700 py-2 px-3 pr-8 rounded-sm leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              >
+                <option>Choose</option>
+                {topicSummaries &&
+                  topicSummaries.map((topic: TopicSummary) => (
+                    <option value={topic.slug} key={topic.slug}>
+                      {topic.title}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-col md:flex-row">
+            <div className="w-full md:w-3/5 mb-4">
+              <label
+                htmlFor="category"
+                className="block text-gray-700 text-sm font-bold mb-2"
+              >
+                Category (optional)
+              </label>
+              <input
+                type="text"
+                id="category"
+                name="category"
+                value={category}
+                onChange={handleCategoryUpdate}
+                className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                placeholder="e.g. linked-lists, graphs"
+              />
+            </div>
+
+            <div className="w-full md:w-2/5 md:pl-2 mb-4">
+              <label
+                htmlFor="difficulty"
+                className="block text-gray-700 text-sm font-bold mb-2 whitespace-nowrap"
+              >
+                Difficulty (optional)
+              </label>
+              <select
+                id="difficulty"
+                name="difficulty"
+                value={difficulty}
+                onChange={handleDifficultyUpdate}
+                className="block appearance-none w-full bg-white border border-gray-400 text-gray-700 py-2 px-3 pr-8 rounded-sm leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              >
+                <option value="">Unset</option>
+                {DIFFICULTIES.map((level) => (
+                  <option value={level} key={level}>
+                    {level}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="mb-4">
             <label
-              htmlFor="title"
+              htmlFor="text"
               className="block text-gray-700 text-sm font-bold mb-2"
             >
-              Title
+              Text
             </label>
-            <input
-              type="text"
-              id="title"
-              name="title"
-              value={title}
-              onChange={handleTitleUpdate}
+            <textarea
+              id="text"
+              name="text"
+              value={text}
+              onChange={handleTextUpdate}
               className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              placeholder="Enter title"
+              placeholder="Paste sample"
+              rows={20}
               required={true}
             />
           </div>
 
-          <div className="w-full md:w-1/4 md:pl-2 mb-4">
-            <label
-              htmlFor="topic"
-              className="block text-gray-700 text-sm font-bold mb-2"
-            >
-              Topic
-            </label>
-            <select
-              id="topic"
-              name="topic"
-              value={topic}
-              onChange={handleTopicUpdate}
-              className="block appearance-none w-full bg-white border border-gray-400 text-gray-700 py-2 px-3 pr-8 rounded-sm leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            >
-              <option>Choose</option>
-              {topicSummaries &&
-                topicSummaries.map((topic: TopicSummary) => (
-                  <option value={topic.slug} key={topic.slug}>
-                    {topic.title}
-                  </option>
-                ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="flex flex-col md:flex-row">
-          <div className="w-full md:w-3/4 mb-4">
-            <label
-              htmlFor="category"
-              className="block text-gray-700 text-sm font-bold mb-2"
-            >
-              Category (optional)
-            </label>
-            <input
-              type="text"
-              id="category"
-              name="category"
-              value={category}
-              onChange={handleCategoryUpdate}
-              className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              placeholder="e.g. linked-lists, graphs"
-            />
-          </div>
-
-          <div className="w-full md:w-1/4 md:pl-2 mb-4">
-            <label
-              htmlFor="difficulty"
-              className="block text-gray-700 text-sm font-bold mb-2"
-            >
-              Difficulty (optional)
-            </label>
-            <select
-              id="difficulty"
-              name="difficulty"
-              value={difficulty}
-              onChange={handleDifficultyUpdate}
-              className="block appearance-none w-full bg-white border border-gray-400 text-gray-700 py-2 px-3 pr-8 rounded-sm leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            >
-              <option value="">Unset</option>
-              {DIFFICULTIES.map((level) => (
-                <option value={level} key={level}>
-                  {level}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="mb-4 border border-gray-400 rounded-sm p-3">
-          <span className="block text-gray-700 text-sm font-bold mb-2">
-            Source
-          </span>
-          <div className="flex flex-col md:flex-row gap-2 mb-2">
-            <div className="w-full md:w-1/2">
-              <label
-                htmlFor="sourceKind"
-                className="block text-gray-700 text-xs mb-1"
-              >
-                Kind
-              </label>
-              <select
-                id="sourceKind"
-                value={sourceKind}
-                onChange={handleSourceKindUpdate}
-                className="block appearance-none w-full bg-white border border-gray-400 text-gray-700 py-2 px-3 pr-8 rounded-sm leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              >
-                {SOURCE_KINDS.map((kind) => (
-                  <option value={kind} key={kind}>
-                    {kind}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="w-full md:w-1/2">
-              <label
-                htmlFor="sourceOrigin"
-                className="block text-gray-700 text-xs mb-1"
-              >
-                Origin
-              </label>
-              <input
-                type="text"
-                id="sourceOrigin"
-                value={sourceOrigin}
-                onChange={(e) => setSourceOrigin(e.target.value)}
-                disabled={sourceKind === "original"}
-                placeholder="e.g. TheAlgorithms/Go"
-                className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:bg-gray-100"
-              />
-            </div>
-          </div>
-
-          {sourceKind !== "original" && (
-            <div className="mb-2">
-              <label
-                htmlFor="sourceUrl"
-                className="block text-gray-700 text-xs mb-1"
-              >
-                Upstream URL (optional)
-              </label>
-              <input
-                type="url"
-                id="sourceUrl"
-                value={sourceUrl}
-                onChange={(e) => setSourceUrl(e.target.value)}
-                placeholder="Link to the upstream file"
-                className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              />
-            </div>
-          )}
-
-          <div className="flex flex-col md:flex-row gap-2">
-            <div className="w-full md:w-1/2">
-              <label
-                htmlFor="sourceLicense"
-                className="block text-gray-700 text-xs mb-1"
-              >
-                Licence
-              </label>
-              <select
-                id="sourceLicense"
-                value={sourceLicense}
-                onChange={handleSourceLicenseUpdate}
-                className="block appearance-none w-full bg-white border border-gray-400 text-gray-700 py-2 px-3 pr-8 rounded-sm leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              >
-                {SOURCE_LICENSES.map((license) => (
-                  <option value={license} key={license}>
-                    {license}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {sourceLicense !== "original" && (
-              <div className="w-full md:w-1/2">
+          <div className="mb-4 border border-gray-400 rounded-sm p-3">
+            <span className="block text-gray-700 text-sm font-bold mb-2">
+              Source
+            </span>
+            <div className="flex flex-col md:flex-row md:flex-wrap gap-2">
+              <div className="w-full md:w-auto md:flex-1 md:min-w-40">
                 <label
-                  htmlFor="sourceAttribution"
+                  htmlFor="sourceKind"
                   className="block text-gray-700 text-xs mb-1"
                 >
-                  Attribution
+                  Kind
+                </label>
+                <select
+                  id="sourceKind"
+                  value={sourceKind}
+                  onChange={handleSourceKindUpdate}
+                  className="block appearance-none w-full bg-white border border-gray-400 text-gray-700 py-2 px-3 pr-8 rounded-sm leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                  {SOURCE_KINDS.map((kind) => (
+                    <option value={kind} key={kind}>
+                      {kind}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="w-full md:w-auto md:flex-1 md:min-w-40">
+                <label
+                  htmlFor="sourceOrigin"
+                  className="block text-gray-700 text-xs mb-1"
+                >
+                  Origin
                 </label>
                 <input
                   type="text"
-                  id="sourceAttribution"
-                  value={sourceAttribution}
-                  onChange={(e) => setSourceAttribution(e.target.value)}
-                  placeholder="Notice to carry over"
-                  className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                  id="sourceOrigin"
+                  value={sourceOrigin}
+                  onChange={(e) => setSourceOrigin(e.target.value)}
+                  disabled={sourceKind === "original"}
+                  placeholder="e.g. TheAlgorithms/Go"
+                  className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:bg-gray-100"
                 />
               </div>
-            )}
+              {sourceKind !== "original" && (
+                <div className="w-full md:w-auto md:flex-1 md:min-w-40">
+                  <label
+                    htmlFor="sourceUrl"
+                    className="block text-gray-700 text-xs mb-1"
+                  >
+                    Upstream URL (optional)
+                  </label>
+                  <input
+                    type="url"
+                    id="sourceUrl"
+                    value={sourceUrl}
+                    onChange={(e) => setSourceUrl(e.target.value)}
+                    placeholder="Link to the upstream file"
+                    className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                  />
+                </div>
+              )}
+              <div className="w-full md:w-auto md:flex-1 md:min-w-40">
+                <label
+                  htmlFor="sourceLicense"
+                  className="block text-gray-700 text-xs mb-1"
+                >
+                  Licence
+                </label>
+                <select
+                  id="sourceLicense"
+                  value={sourceLicense}
+                  onChange={handleSourceLicenseUpdate}
+                  className="block appearance-none w-full bg-white border border-gray-400 text-gray-700 py-2 px-3 pr-8 rounded-sm leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                  {SOURCE_LICENSES.map((license) => (
+                    <option value={license} key={license}>
+                      {license}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {sourceLicense !== "original" && (
+                <div className="w-full md:w-auto md:flex-1 md:min-w-40">
+                  <label
+                    htmlFor="sourceAttribution"
+                    className="block text-gray-700 text-xs mb-1"
+                  >
+                    Attribution
+                  </label>
+                  <input
+                    type="text"
+                    id="sourceAttribution"
+                    value={sourceAttribution}
+                    onChange={(e) => setSourceAttribution(e.target.value)}
+                    placeholder="Notice to carry over"
+                    className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                  />
+                </div>
+              )}
+            </div>
           </div>
-        </div>
 
-        <div className="mb-4">
-          <label
-            htmlFor="text"
-            className="block text-gray-700 text-sm font-bold mb-2"
-          >
-            Text
-          </label>
-          <textarea
-            id="text"
-            name="text"
-            value={text}
-            onChange={handleTextUpdate}
-            className="appearance-none border border-gray-400 rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            placeholder="Paste sample"
-            rows={20}
-            required={true}
-          />
-        </div>
-
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="block text-gray-700 text-sm font-bold">
-              Practice links (optional)
-            </span>
-            <button
-              type="button"
-              onClick={addPracticeLink}
-              className="text-sm text-slate-600 hover:text-slate-900 font-bold"
-            >
-              + Add link
-            </button>
-          </div>
-          {practiceLinks.map((link, index) => (
-            <div
-              key={index}
-              className="flex flex-col md:flex-row gap-2 mb-2 items-start md:items-center"
-            >
-              <input
-                type="text"
-                value={link.label}
-                onChange={(e) =>
-                  updatePracticeLink(index, { label: e.target.value })
-                }
-                placeholder="Problem title, e.g. Linked List Cycle"
-                className="appearance-none border border-gray-400 rounded-sm w-full md:w-2/5 py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              />
-              <input
-                type="url"
-                value={link.url}
-                onChange={(e) =>
-                  updatePracticeLink(index, { url: e.target.value })
-                }
-                placeholder="https://..."
-                className="appearance-none border border-gray-400 rounded-sm w-full md:w-2/5 py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              />
-              <select
-                value={link.provider}
-                onChange={(e) =>
-                  updatePracticeLink(index, {
-                    provider: e.target
-                      .value as ExercisePracticeLink["provider"],
-                  })
-                }
-                className="border rounded-sm py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-              >
-                {PRACTICE_LINK_PROVIDERS.map((provider) => (
-                  <option value={provider} key={provider}>
-                    {provider}
-                  </option>
-                ))}
-              </select>
-              <label className="flex items-center gap-1 text-sm text-gray-700 whitespace-nowrap">
-                <input
-                  type="checkbox"
-                  checked={link.free}
-                  onChange={(e) =>
-                    updatePracticeLink(index, { free: e.target.checked })
-                  }
-                />
-                Free
-              </label>
+          <div className="mb-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="block text-gray-700 text-sm font-bold">
+                Practice links (optional)
+              </span>
               <button
                 type="button"
-                onClick={() => removePracticeLink(index)}
-                className="text-sm text-red-600 hover:text-red-900"
-                aria-label="Remove practice link"
+                onClick={addPracticeLink}
+                className="text-sm text-slate-600 hover:text-slate-900 font-bold"
               >
-                Remove
+                + Add link
               </button>
             </div>
-          ))}
-        </div>
+            {practiceLinks.map((link, index) => (
+              <div
+                key={index}
+                className="flex flex-col md:flex-row gap-2 mb-2 items-start md:items-center"
+              >
+                <input
+                  type="text"
+                  value={link.label}
+                  onChange={(e) =>
+                    updatePracticeLink(index, { label: e.target.value })
+                  }
+                  placeholder="Problem title, e.g. Linked List Cycle"
+                  className="appearance-none border border-gray-400 rounded-sm w-full md:w-2/5 py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                />
+                <input
+                  type="url"
+                  value={link.url}
+                  onChange={(e) =>
+                    updatePracticeLink(index, { url: e.target.value })
+                  }
+                  placeholder="https://..."
+                  className="appearance-none border border-gray-400 rounded-sm w-full md:w-2/5 py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                />
+                <select
+                  value={link.provider}
+                  onChange={(e) =>
+                    updatePracticeLink(index, {
+                      provider: e.target
+                        .value as ExercisePracticeLink["provider"],
+                    })
+                  }
+                  className="border border-gray-400 rounded-sm py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+                >
+                  {PRACTICE_LINK_PROVIDERS.map((provider) => (
+                    <option value={provider} key={provider}>
+                      {provider}
+                    </option>
+                  ))}
+                </select>
+                <label className="flex items-center gap-1 text-sm text-gray-700 whitespace-nowrap">
+                  <input
+                    type="checkbox"
+                    checked={link.free}
+                    onChange={(e) =>
+                      updatePracticeLink(index, { free: e.target.checked })
+                    }
+                  />
+                  Free
+                </label>
+                <button
+                  type="button"
+                  onClick={() => removePracticeLink(index)}
+                  className="text-sm text-red-600 hover:text-red-900"
+                  aria-label="Remove practice link"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
 
-        <div className="flex justify-center">
-          <button
-            type="submit"
-            className="bg-slate-600 hover:bg-slate-900 text-white font-bold py-2 px-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
-            Submit
-          </button>
-        </div>
-      </form>
-    </div>
+          <div className="flex justify-center">
+            <button
+              type="submit"
+              className="bg-slate-600 hover:bg-slate-900 text-white font-bold py-2 px-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+            >
+              Submit
+            </button>
+          </div>
+        </form>
+      </WideSection>
+    </PageLayout>
   );
 };
 
