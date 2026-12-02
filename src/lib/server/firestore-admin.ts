@@ -9,9 +9,12 @@ import { computeContentHash } from "./content-hash";
 import { adminDb } from "./firebase-admin";
 
 export class DuplicateContentError extends Error {
-  constructor(public readonly existingSlug: string) {
+  readonly existingSlug: string;
+
+  constructor(existingSlug: string) {
     super("An exercise with the same content already exists");
     this.name = "DuplicateContentError";
+    this.existingSlug = existingSlug;
   }
 }
 
