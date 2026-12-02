@@ -98,8 +98,10 @@ An edit can change the title, the summary and the description. The slug stays th
   * `/api/topics`
   * `/api/topics/[slug]` (PATCH)
   * `/api/exercises`
+  * `/api/exercises/[slug]` (PATCH)
   * `/api/exercises/[slug]/status`
 * Firestore rules baseline is defined in `firestore.rules`.
+* `PATCH /api/exercises/[slug]` updates a sample. Admins can update any sample. The agent can update only samples where the author is `AGENT_AUTHOR`. Send any of `title`, `text`, `practiceLinks`, `category` and `difficulty`. The slug and votes stay the same. A text change updates the content hash. The route returns 409 when the new text already exists, and when the backfill did not run. An admin update keeps the status. An agent update of a live sample sets it to inactive until a reviewer approves it again.
 * Clients cannot create exercises. Clients cannot write `exercise_details` or `content_hashes`. Only the Admin SDK writes them, through the API routes. Users cannot change their own `username`.
 * `POST /api/exercises` rejects a sample when its content hash already exists. It returns HTTP 409. The check ignores the title, the slug and practice links. Line endings and trailing whitespace do not change the hash.
 
