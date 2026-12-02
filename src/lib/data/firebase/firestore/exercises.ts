@@ -1,6 +1,9 @@
 import { updateDoc } from "firebase/firestore";
 import { SampleSelectedProp } from "../../../interfaces/Editor";
-import { ExerciseSummary } from "../../../interfaces/Exercise";
+import {
+  ExerciseDetails,
+  ExerciseSummary,
+} from "../../../interfaces/Exercise";
 import { firestore } from "./firestore";
 
 export const firestoreExercise = {
