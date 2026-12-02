@@ -7,12 +7,17 @@ import ValidationError from "../../components/editor/ValidationError";
 import TopicDialog, {
   EditableTopic,
 } from "../../components/topics/TopicDialog";
+import Pagination from "../../components/Pagination";
 import { isAdmin } from "../../components/IsAuth";
+import { paginate } from "../../lib/pagination";
+
+const TOPICS_PER_PAGE = 10;
 
 type TopicRow = TopicSummary & { description?: string };
 
 const Topics = () => {
   const [topics, setTopics] = useState<TopicRow[]>([]);
+  const [page, setPage] = useState(1);
   const [loadError, setLoadError] = useState("");
   const [success, setSuccess] = useState<string[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -31,6 +36,8 @@ const Topics = () => {
   useEffect(() => {
     loadTopics();
   }, [loadTopics]);
+
+  const pageData = paginate(topics, page, TOPICS_PER_PAGE);
 
   const openAdd = () => {
     setEditing(null);
@@ -68,7 +75,7 @@ const Topics = () => {
         {loadError && <ValidationError errors={[loadError]} />}
 
         <ul className="border border-gray-400 rounded-sm divide-y divide-gray-400 bg-white">
-          {topics.map((topic) => (
+          {pageData.items.map((topic) => (
             <li
               key={topic.slug}
               className="flex items-center justify-between gap-3 p-3"
@@ -94,6 +101,16 @@ const Topics = () => {
             <li className="p-3 text-sm text-gray-600">No topics yet</li>
           )}
         </ul>
+
+        <Pagination
+          label="Topics pages"
+          page={pageData.page}
+          totalPages={pageData.totalPages}
+          first={pageData.first}
+          last={pageData.last}
+          total={pageData.total}
+          onPageChange={setPage}
+        />
       </div>
 
       <TopicDialog
