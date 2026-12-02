@@ -17,21 +17,6 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    function isValidSource(source) {
-      return source is map
-        && source.kind in ["original", "derived", "verbatim"]
-        && source.origin is string && source.origin.size() > 0
-        && source.license in ["MIT", "CC-BY-SA-4.0", "Apache-2.0", "original"]
-        && (
-          source.license == "original"
-          || (
-            "attribution" in source
-            && source.attribution is string
-            && source.attribution.size() > 0
-          )
-        );
-    }
-
     match /users/{userId} {
       allow read: if isSignedIn();
       allow create: if isOwner(userId)
@@ -42,6 +27,7 @@ service cloud.firestore {
           isOwner(userId)
           && request.resource.data.slug == resource.data.slug
           && request.resource.data.isAdmin == resource.data.isAdmin
+          && request.resource.data.username == resource.data.username
         );
       allow delete: if isAdmin();
     }
@@ -51,34 +37,24 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Clients cannot create exercises. POST /api/exercises uses the Admin SDK,
+    // which skips these rules. This keeps the content hash check in one place.
     match /exercises/{exerciseId} {
       allow read: if true;
-      allow create: if isSignedIn()
-        && request.resource.data.isActive == false
-        && request.resource.data.author == userDoc().data.username
-        && isValidSource(request.resource.data.source);
+      allow create: if false;
       allow update: if isAdmin();
       allow delete: if isAdmin();
     }
 
+    // Only the Admin SDK writes exercise details, so the hash records stay
+    // consistent with the text.
     match /exercise_details/{exerciseId} {
       allow read: if true;
-      // Per-item shape (label/url/provider/free) isn't enforced here since
-      // Firestore rules can't validate arbitrary-length array contents;
-      // that's done server-side in POST /api/exercises. This only guards
-      // type and a sane upper bound.
-      allow create: if isSignedIn()
-        && request.resource.data.slug == exerciseId
-        && request.resource.data.text is string
-        && (
-          !("practiceLinks" in request.resource.data)
-          || (
-            request.resource.data.practiceLinks is list
-            && request.resource.data.practiceLinks.size() <= 10
-          )
-        );
-      allow update: if isAdmin();
-      allow delete: if isAdmin();
+      allow write: if false;
+    }
+
+    match /content_hashes/{hash} {
+      allow read, write: if false;
     }
   }
 }
