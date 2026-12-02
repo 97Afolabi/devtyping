@@ -1,139 +1,124 @@
 "use client";
-import { useState } from "react";
-import { getAuthUser } from "../../lib/data/auth";
-import { postWithAuth } from "../../lib/data/firebase/auth/request";
+import { useCallback, useEffect, useState } from "react";
+import { firestoreTopic } from "../../lib/data/firebase/firestore/topics";
+import { TopicSummary } from "../../lib/interfaces/TopicSummary";
 import SuccessMessage from "../../components/editor/SuccessMessage";
 import ValidationError from "../../components/editor/ValidationError";
+import TopicDialog, {
+  EditableTopic,
+} from "../../components/topics/TopicDialog";
+import Pagination from "../../components/Pagination";
 import { isAdmin } from "../../components/IsAuth";
+import { paginate } from "../../lib/pagination";
+
+const TOPICS_PER_PAGE = 10;
+
+type TopicRow = TopicSummary & { description?: string };
 
 const Topics = () => {
-  const [topic, setTopic] = useState("");
-  const [summary, setSummary] = useState("");
-  const [description, setDescription] = useState("");
-  const [errors, setErrors] = useState<string[]>([]);
+  const [topics, setTopics] = useState<TopicRow[]>([]);
+  const [page, setPage] = useState(1);
+  const [loadError, setLoadError] = useState("");
   const [success, setSuccess] = useState<string[]>([]);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<EditableTopic | null>(null);
 
-  const handleTopicUpdate = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setTopic(e.target.value);
+  const loadTopics = useCallback(async () => {
+    try {
+      const all = (await firestoreTopic.findAll()) as TopicRow[];
+      setTopics([...all].sort((a, b) => a.title.localeCompare(b.title)));
+      setLoadError("");
+    } catch {
+      setLoadError("Unable to load topics");
+    }
+  }, []);
+
+  useEffect(() => {
+    loadTopics();
+  }, [loadTopics]);
+
+  const pageData = paginate(topics, page, TOPICS_PER_PAGE);
+
+  const openAdd = () => {
+    setEditing(null);
+    setSuccess([]);
+    setDialogOpen(true);
   };
 
-  const handleSummaryUpdate = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setSummary(e.target.value);
+  const openEdit = (topic: TopicRow) => {
+    setEditing(topic);
+    setSuccess([]);
+    setDialogOpen(true);
   };
 
-  const handleDescriptionUpdate = (
-    e: React.ChangeEvent<HTMLTextAreaElement>,
-  ) => {
-    setDescription(e.target.value);
-  };
-
-  const handleFormSubmission = async (
-    e: React.ChangeEvent<HTMLFormElement>,
-  ) => {
-    e.preventDefault();
-
-    const newErrors = [];
-    if (topic === "") {
-      newErrors.push("Topic is required");
-    }
-
-    const author = getAuthUser();
-    if (!author) {
-      newErrors.push("Please log in");
-    }
-    if (newErrors.length > 0) {
-      setErrors(newErrors);
-      return null;
-    }
-
-    const response = await postWithAuth("/api/topics", {
-      title: topic,
-      summary,
-      description,
-    });
-
-    if (!response.ok) {
-      const data = (await response.json()) as { error?: string };
-      setErrors([data.error ?? "Unable to add topic"]);
-      return;
-    }
-
-    setSuccess(["Topic added successfully"]);
-    setTopic("");
-    setSummary("");
-    setDescription("");
+  const handleSaved = async (message: string) => {
+    setDialogOpen(false);
+    setSuccess([message]);
+    await loadTopics();
   };
 
   return (
-    <div className="flex justify-center items-center min-h-screen mx-3">
-      <form onSubmit={handleFormSubmission} className="w-full max-w-lg">
-        {errors.length > 0 && <ValidationError errors={errors} />}
-        {success.length > 0 && <SuccessMessage messages={success} />}
-
-        <div className="w-full mb-4">
-          <label
-            htmlFor="topic"
-            className="block text-gray-700 text-sm font-bold mb-2"
-          >
-            Topic
-          </label>
-          <input
-            type="text"
-            id="topic"
-            name="topic"
-            value={topic}
-            onChange={handleTopicUpdate}
-            className="appearance-none border rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            placeholder="Enter topic"
-            required={true}
-          />
-        </div>
-
-        <div className="mb-4">
-          <label
-            htmlFor="summary"
-            className="block text-gray-700 text-sm font-bold mb-2"
-          >
-            Summary
-          </label>
-          <textarea
-            name="summary"
-            value={summary}
-            onChange={handleSummaryUpdate}
-            className="appearance-none border rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            placeholder="Enter summary"
-            rows={5}
-            required={true}
-          />
-        </div>
-
-        <div className="mb-4">
-          <label
-            htmlFor="description"
-            className="block text-gray-700 text-sm font-bold mb-2"
-          >
-            Description
-          </label>
-          <textarea
-            name="description"
-            value={description}
-            onChange={handleDescriptionUpdate}
-            className="appearance-none border rounded-sm w-full py-2 px-3 text-gray-700 leading-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            placeholder="Enter description"
-            rows={10}
-            required={true}
-          />
-        </div>
-
-        <div className="flex justify-center">
+    <div className="flex justify-center min-h-screen mx-3 py-8">
+      <div className="w-full max-w-3xl">
+        <div className="flex items-center justify-between mb-4">
+          <h1 className="text-xl font-bold">Topics</h1>
           <button
-            type="submit"
+            type="button"
+            onClick={openAdd}
             className="bg-slate-600 hover:bg-slate-900 text-white font-bold py-2 px-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
           >
-            Submit
+            Add topic
           </button>
         </div>
-      </form>
+
+        {success.length > 0 && <SuccessMessage messages={success} />}
+        {loadError && <ValidationError errors={[loadError]} />}
+
+        <ul className="border border-gray-400 rounded-sm divide-y divide-gray-400 bg-white">
+          {pageData.items.map((topic) => (
+            <li
+              key={topic.slug}
+              className="flex items-center justify-between gap-3 p-3"
+            >
+              <div className="min-w-0">
+                <p className="font-bold truncate">{topic.title}</p>
+                <p className="text-xs text-gray-600">
+                  /{topic.slug} · {topic.countActive} active ·{" "}
+                  {topic.countInactive} pending
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openEdit(topic)}
+                aria-label={`Edit ${topic.title}`}
+                className="border border-gray-400 text-gray-700 py-1 px-3 rounded-sm hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+              >
+                Edit
+              </button>
+            </li>
+          ))}
+          {topics.length === 0 && !loadError && (
+            <li className="p-3 text-sm text-gray-600">No topics yet</li>
+          )}
+        </ul>
+
+        <Pagination
+          label="Topics pages"
+          page={pageData.page}
+          totalPages={pageData.totalPages}
+          first={pageData.first}
+          last={pageData.last}
+          total={pageData.total}
+          onPageChange={setPage}
+        />
+      </div>
+
+      <TopicDialog
+        open={dialogOpen}
+        topic={editing}
+        onClose={() => setDialogOpen(false)}
+        onSaved={handleSaved}
+      />
     </div>
   );
 };

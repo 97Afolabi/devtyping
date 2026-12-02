@@ -56,12 +56,23 @@ interface CreateExerciseInput {
   difficulty?: 1 | 2 | 3;
 }
 
+export class TopicExistsError extends Error {
+  constructor() {
+    super("A topic with this title already exists");
+    this.name = "TopicExistsError";
+  }
+}
+
+// Firestore code 6 is ALREADY_EXISTS.
+const ALREADY_EXISTS_CODE = 6;
+
 export async function createTopic(input: CreateTopicInput): Promise<void> {
   const slug = generateSlug(input.title);
   const now = new Date();
 
-  await adminDb.collection("topics").doc(slug).set(
-    {
+  try {
+    // create() fails when the document exists. A set() would reset the counts.
+    await adminDb.collection("topics").doc(slug).create({
       slug,
       title: input.title,
       summary: input.summary,
@@ -71,9 +82,13 @@ export async function createTopic(input: CreateTopicInput): Promise<void> {
       isActive: true,
       createdAt: now,
       updatedAt: now,
-    },
-    { merge: true },
-  );
+    });
+  } catch (error) {
+    if ((error as { code?: number }).code === ALREADY_EXISTS_CODE) {
+      throw new TopicExistsError();
+    }
+    throw error;
+  }
 }
 
 export async function createExercise(
