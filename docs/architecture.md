@@ -96,6 +96,22 @@ Notes:
 * Local persistence and cache synchronization for exercise state.
 * Supports responsive UX and state continuity.
 
+## Content Refresh
+
+Some pages are built ahead of time: `/`, `/review`, `/attribution`, `/sitemap.xml` and `/llms.txt`. They list topics and samples.
+
+* After a write, the route handler calls `refreshContentPages()` in `src/lib/server/refresh-content.ts`. This marks the pages stale. The next visit rebuilds them.
+* The write routes are: create topic, update topic, create sample and change sample status.
+* Each page also sets `revalidate = 86400`. This rebuilds the page once a day. It covers writes that skip the API, such as local scripts.
+* Topic and sample pages (`/[...slug]`) render on each request. They need no refresh.
+* Add every new write route to this list. Call `refreshContentPages()` after the write.
+
+The browser keeps a copy of topics and samples in IndexedDB (`src/lib/data/indexeddb`).
+
+* Each record has a `cachedAt` time. The record expires 24 hours after it. See `freshness.ts`.
+* A read of an expired or old record fetches the data from Firestore again. If Firestore fails, the read returns the expired copy.
+* When the server sends fresh page data, `warmCache` replaces all samples of that topic. A removed or deactivated sample does not stay in the cache.
+
 ## Security Model in Practice
 
 * Authentication: Firebase ID token acquired client-side.

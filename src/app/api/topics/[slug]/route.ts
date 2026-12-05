@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { refreshContentPages } from "../../../../lib/server/refresh-content";
 import { requireAdminUser } from "../../../../lib/server/firebase-auth";
 import {
   UnknownTopicError,
@@ -54,6 +55,7 @@ export async function PATCH(request: Request, context: TopicRouteContext) {
 
     const { slug } = await context.params;
     await updateTopic(slug, input);
+    refreshContentPages();
 
     return NextResponse.json({ ok: true });
   } catch (error) {

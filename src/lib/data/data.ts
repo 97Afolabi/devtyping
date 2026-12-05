@@ -6,6 +6,7 @@ import {
 } from "../interfaces/Exercise";
 import { firestoreExercise } from "./firebase/firestore/exercises";
 import { firestoreTopic } from "./firebase/firestore/topics";
+import { isFresh } from "./indexeddb/freshness";
 import {
   IDBExercise,
   IDBExerciseDetails,
@@ -16,6 +17,7 @@ import {
 
 export const topic = {
   async getActiveExercises(slug: string): Promise<SampleUnselectedProp> {
+    let cached: SampleUnselectedProp | undefined;
     try {
       // check if it exists in IndexedDB
       let topic: SampleUnselectedProp;
@@ -23,11 +25,12 @@ export const topic = {
       if (topic) {
         // add exercises summary
         topic.samples = await IDBTopic.getExerciseSummary(slug);
+        cached = topic;
       }
-      if (topic && topic.samples.length) {
+      if (topic && topic.samples.length && isFresh(topic)) {
         return topic;
       }
-      // else  pull from Firestore
+      // else the cache is empty or expired, so pull from Firestore
       topic = (await firestoreTopic.findById(
         slug,
       )) as unknown as SampleUnselectedProp;
@@ -38,16 +41,21 @@ export const topic = {
       }
       const exerciseArr = await firestoreExercise.findAllActive(slug);
       topic.samples = exerciseArr;
-      await IDBExercise.saveMany(exerciseArr);
+      await IDBExercise.replaceForTopic(slug, exerciseArr);
       return topic;
     } catch (error) {
       console.error(error);
+      // An expired copy is better than an error when Firestore is not reachable.
+      if (cached?.samples.length) {
+        return cached;
+      }
       await deleteIDB();
       throw new Error("Unable to get topic. Please refresh the page");
     }
   },
 
   async getInactiveExercises(slug: string): Promise<SampleUnselectedProp> {
+    let cached: SampleUnselectedProp | undefined;
     try {
       // check if it exists in IndexedDB
       let topic: SampleUnselectedProp;
@@ -55,12 +63,13 @@ export const topic = {
       if (topic) {
         // add exercises summary
         topic.samples = await IDBTopic.getInactiveExerciseSummary(slug);
+        cached = topic;
       }
-      if (topic && topic.samples.length) {
+      if (topic && topic.samples.length && isFresh(topic)) {
         return topic;
       }
 
-      // pull from Firestore
+      // the cache is empty or expired, so pull from Firestore
       topic = (await firestoreTopic.findById(
         slug,
       )) as unknown as SampleUnselectedProp;
@@ -71,10 +80,13 @@ export const topic = {
       }
       const exerciseArr = await firestoreExercise.findAllInactive(slug);
       topic.samples = exerciseArr;
-      await IDBInactiveExercise.saveMany(exerciseArr);
+      await IDBInactiveExercise.replaceForTopic(slug, exerciseArr);
       return topic;
     } catch (error) {
       console.error(error);
+      if (cached?.samples.length) {
+        return cached;
+      }
       await deleteIDB();
       throw new Error("Unable to get topic. Please refresh the page");
     }
@@ -88,14 +100,17 @@ export const topic = {
     prefix: "" | "review",
   ): Promise<void> {
     await IDBTopic.set(data);
-    const saveExercises =
-      prefix === "review" ? IDBInactiveExercise.saveMany : IDBExercise.saveMany;
-    await saveExercises(data.samples);
+    const replaceExercises =
+      prefix === "review"
+        ? IDBInactiveExercise.replaceForTopic
+        : IDBExercise.replaceForTopic;
+    await replaceExercises(data.slug, data.samples);
   },
 };
 
 export const exercise = {
   async getActive(slug: string): Promise<Exercise> {
+    let cached: Exercise | undefined;
     try {
       let exercise: Exercise;
       let details: ExerciseDetails;
@@ -104,7 +119,8 @@ export const exercise = {
         IDBExercise.get(slug),
         IDBExerciseDetails.get(slug),
       ]);
-      if (exercise && details) {
+      cached = exercise && details ? { ...exercise, ...details } : undefined;
+      if (cached && isFresh(details)) {
         // append text and contributors
         exercise.text = details.text;
         exercise.contributors = details.contributors;
@@ -122,12 +138,17 @@ export const exercise = {
       return { ...summary, ...detail };
     } catch (error) {
       console.error(error);
+      // An expired copy is better than an error when Firestore is not reachable.
+      if (cached) {
+        return cached;
+      }
       await deleteIDB();
       throw new Error("Unable to get exercise. Please refresh the page");
     }
   },
 
   async getInactive(slug: string): Promise<Exercise> {
+    let cached: Exercise | undefined;
     try {
       let exercise: Exercise;
       let details: ExerciseDetails;
@@ -136,7 +157,8 @@ export const exercise = {
         IDBInactiveExercise.get(slug),
         IDBExerciseDetails.get(slug),
       ]);
-      if (exercise && details) {
+      cached = exercise && details ? { ...exercise, ...details } : undefined;
+      if (cached && isFresh(details)) {
         // append text and contributors
         exercise.text = details.text;
         exercise.contributors = details.contributors;
@@ -154,6 +176,10 @@ export const exercise = {
       return { ...summary, ...detail };
     } catch (error) {
       console.error(error);
+      // An expired copy is better than an error when Firestore is not reachable.
+      if (cached) {
+        return cached;
+      }
       await deleteIDB();
       throw new Error("Unable to get exercise. Please refresh the page");
     }

@@ -23,6 +23,9 @@ function WebApplicationJsonLd() {
   );
 }
 
+// Rebuild at most once a day. Content writes refresh it sooner.
+export const revalidate = 86400;
+
 export default async function Home() {
   const summaries = await firestoreTopic.findAll();
   // Populated topics first; stable sort preserves original order within

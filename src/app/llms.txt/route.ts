@@ -9,6 +9,9 @@ function humanize(slug: string): string {
     .join(" ");
 }
 
+// Rebuild at most once a day. Content writes refresh it sooner.
+export const revalidate = 86400;
+
 export async function GET() {
   const topics = await getSitemapData();
 

@@ -8,6 +8,9 @@ export const metadata: Metadata = {
     "Every non-original exercise on DevTyp.i.ng, with its licence and upstream source.",
 };
 
+// Rebuild at most once a day. Content writes refresh it sooner.
+export const revalidate = 86400;
+
 export default async function Attribution() {
   const entries = await getNonOriginalExercises();
 
