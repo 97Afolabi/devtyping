@@ -9,10 +9,16 @@ const mockIdb = {
   exerciseSet: jest.fn(),
   detailsSet: jest.fn(),
   deleteIDB: jest.fn(),
+  topicDel: jest.fn(),
+  exerciseDel: jest.fn(),
+  inactiveSet: jest.fn(),
+  inactiveDel: jest.fn(),
+  inactiveGet: jest.fn(),
 };
 const mockFirestore = {
   topicFind: jest.fn(),
   findAllActive: jest.fn(),
+  findAllInactive: jest.fn(),
   exerciseFind: jest.fn(),
 };
 
@@ -20,17 +26,20 @@ jest.mock("../../src/lib/data/indexeddb/indexeddb", () => ({
   IDBTopic: {
     get: (...a: unknown[]) => mockIdb.topicGet(...a),
     set: (...a: unknown[]) => mockIdb.topicSet(...a),
+    del: (...a: unknown[]) => mockIdb.topicDel(...a),
     getExerciseSummary: (...a: unknown[]) => mockIdb.summaries(...a),
     getInactiveExerciseSummary: (...a: unknown[]) => mockIdb.summaries(...a),
   },
   IDBExercise: {
     get: (...a: unknown[]) => mockIdb.exerciseGet(...a),
     set: (...a: unknown[]) => mockIdb.exerciseSet(...a),
+    del: (...a: unknown[]) => mockIdb.exerciseDel(...a),
     replaceForTopic: (...a: unknown[]) => mockIdb.replaceActive(...a),
   },
   IDBInactiveExercise: {
-    get: (...a: unknown[]) => mockIdb.exerciseGet(...a),
-    set: (...a: unknown[]) => mockIdb.exerciseSet(...a),
+    get: (...a: unknown[]) => mockIdb.inactiveGet(...a),
+    set: (...a: unknown[]) => mockIdb.inactiveSet(...a),
+    del: (...a: unknown[]) => mockIdb.inactiveDel(...a),
     replaceForTopic: (...a: unknown[]) => mockIdb.replaceInactive(...a),
   },
   IDBExerciseDetails: {
@@ -47,7 +56,7 @@ jest.mock("../../src/lib/data/firebase/firestore/topics", () => ({
 jest.mock("../../src/lib/data/firebase/firestore/exercises", () => ({
   firestoreExercise: {
     findAllActive: (...a: unknown[]) => mockFirestore.findAllActive(...a),
-    findAllInactive: jest.fn(),
+    findAllInactive: (...a: unknown[]) => mockFirestore.findAllInactive(...a),
     findById: (...a: unknown[]) => mockFirestore.exerciseFind(...a),
   },
 }));
@@ -179,5 +188,77 @@ describe("exercise cache", () => {
 
     expect(result.text).toBe("old");
     expect(mockIdb.deleteIDB).not.toHaveBeenCalled();
+  });
+});
+
+describe("review cache", () => {
+  beforeEach(() => {
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+
+  const minutesAgo = (minutes: number) => Date.now() - minutes * 60 * 1000;
+
+  it("refetches a review list that is 6 minutes old", async () => {
+    mockIdb.topicGet.mockResolvedValue({
+      slug: "aspnet",
+      cachedAt: minutesAgo(6),
+    });
+    mockIdb.summaries.mockResolvedValue([sample]);
+    mockFirestore.topicFind.mockResolvedValue({ slug: "aspnet" });
+    mockFirestore.findAllInactive.mockResolvedValue([sample]);
+
+    await topic.getInactiveExercises("aspnet");
+
+    expect(mockFirestore.findAllInactive).toHaveBeenCalledWith("aspnet");
+    expect(mockIdb.replaceInactive).toHaveBeenCalledWith("aspnet", [sample]);
+  });
+
+  it("serves a review list that is 1 minute old", async () => {
+    mockIdb.topicGet.mockResolvedValue({
+      slug: "aspnet",
+      cachedAt: minutesAgo(1),
+    });
+    mockIdb.summaries.mockResolvedValue([sample]);
+    mockFirestore.topicFind.mockClear();
+
+    const result = await topic.getInactiveExercises("aspnet");
+
+    expect(result.samples).toEqual([sample]);
+    expect(mockFirestore.topicFind).not.toHaveBeenCalled();
+  });
+
+  it("keeps a public list that is 6 minutes old", async () => {
+    mockIdb.topicGet.mockResolvedValue({
+      slug: "aspnet",
+      cachedAt: minutesAgo(6),
+    });
+    mockIdb.summaries.mockResolvedValue([sample]);
+    mockFirestore.topicFind.mockClear();
+
+    await topic.getActiveExercises("aspnet");
+
+    expect(mockFirestore.topicFind).not.toHaveBeenCalled();
+  });
+});
+
+describe("cacheStatusChange", () => {
+  it("moves an activated sample and clears the cached topic", async () => {
+    await exercise.cacheStatusChange({ ...sample, isActive: false }, true);
+
+    expect(mockIdb.exerciseSet).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: "a", isActive: true }),
+    );
+    expect(mockIdb.inactiveDel).toHaveBeenCalledWith("a");
+    expect(mockIdb.topicDel).toHaveBeenCalledWith("csharp");
+  });
+
+  it("moves a deactivated sample and clears the cached topic", async () => {
+    await exercise.cacheStatusChange({ ...sample, isActive: true }, false);
+
+    expect(mockIdb.inactiveSet).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: "a", isActive: false }),
+    );
+    expect(mockIdb.exerciseDel).toHaveBeenCalledWith("a");
+    expect(mockIdb.topicDel).toHaveBeenCalledWith("csharp");
   });
 });

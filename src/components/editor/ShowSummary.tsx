@@ -1,10 +1,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ExerciseSummary } from "../../lib/interfaces/Exercise";
-import {
-  IDBExercise,
-  IDBInactiveExercise,
-} from "../../lib/data/indexeddb/indexeddb";
+import { exercise } from "../../lib/data/data";
 import { getAuthUser } from "../../lib/data/auth";
 import { postWithAuth } from "../../lib/data/firebase/auth/request";
 
@@ -49,7 +46,7 @@ export default function ShowSummary({ data }: { data: ExerciseSummary }) {
 
   const handleStatusUpdate = async (
     data: ExerciseSummary,
-    isActive: boolean,
+    targetIsActive: boolean,
   ) => {
     if (isUpdatingStatus) {
       return;
@@ -62,7 +59,7 @@ export default function ShowSummary({ data }: { data: ExerciseSummary }) {
       const response = await postWithAuth(
         `/api/exercises/${data.slug}/status`,
         {
-          isActive,
+          isActive: targetIsActive,
           topicSlug: data.topicSlug,
         },
       );
@@ -75,29 +72,19 @@ export default function ShowSummary({ data }: { data: ExerciseSummary }) {
         return;
       }
 
-      if (isActive) {
-        // currently active, so deactivate
-        await Promise.all([
-          IDBInactiveExercise.set({
-            ...data,
-            isActive: false,
-            updatedAt: new Date().toISOString(),
-          }),
-          IDBExercise.del(data.slug!),
-        ]);
-        router.push(`/review/${data.topicSlug}/${data.slug}`);
-      } else {
-        // currently inactive, so activate
-        await Promise.all([
-          IDBExercise.set({
-            ...data,
-            isActive: true,
-            updatedAt: new Date().toISOString(),
-          }),
-          IDBInactiveExercise.del(data.slug!),
-        ]);
-        router.push(`/${data.topicSlug}/${data.slug}`);
+      // The server already changed the state. A cache problem is not a failure.
+      setIsActive(targetIsActive);
+      try {
+        await exercise.cacheStatusChange(data, targetIsActive);
+      } catch (cacheError) {
+        console.error("Cache update after status change failed", cacheError);
       }
+
+      router.push(
+        targetIsActive
+          ? `/${data.topicSlug}/${data.slug}`
+          : `/review/${data.topicSlug}/${data.slug}`,
+      );
     } catch {
       setStatusUpdateError("Unable to update exercise status");
     } finally {
@@ -151,7 +138,7 @@ export default function ShowSummary({ data }: { data: ExerciseSummary }) {
           <button
             type="button"
             className="bg-slate-600 hover:bg-slate-900 disabled:bg-slate-400 disabled:cursor-not-allowed text-white text-xs font-semibold py-0.5 px-2 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-            onClick={() => handleStatusUpdate(data, isActive)}
+            onClick={() => handleStatusUpdate(data, !isActive)}
             disabled={isUpdatingStatus}
             aria-disabled={isUpdatingStatus}
             aria-busy={isUpdatingStatus}

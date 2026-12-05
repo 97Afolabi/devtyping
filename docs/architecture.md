@@ -64,7 +64,7 @@ flowchart TD
 
 Notes:
 
-* This path is used for topic creation, exercise creation, and exercise status toggles.
+* This path is used for topic creation, exercise creation, and exercise status changes.
 * Server modules centralize authorization checks and write semantics.
 
 ## Core Responsibilities by Folder
@@ -105,10 +105,11 @@ Some pages are built ahead of time: `/`, `/review`, `/attribution`, `/sitemap.xm
 * Each page also sets `revalidate = 86400`. This rebuilds the page once a day. It covers writes that skip the API, such as local scripts.
 * Topic and sample pages (`/[...slug]`) render on each request. They need no refresh.
 * Add every new write route to this list. Call `refreshContentPages()` after the write.
+* The status route (`POST /api/exercises/[slug]/status`) needs `{ "isActive": true | false }`. It sets that exact state. A repeated request changes nothing, so a retry is safe. The page then moves the cached sample to the matching store and clears the cached topic list.
 
 The browser keeps a copy of topics and samples in IndexedDB (`src/lib/data/indexeddb`).
 
-* Each record has a `cachedAt` time. The record expires 24 hours after it. See `freshness.ts`.
+* Each record has a `cachedAt` time. The record expires 24 hours after it. Review lists (`/review/...`) expire after 5 minutes, because they change often. See `freshness.ts`.
 * A read of an expired or old record fetches the data from Firestore again. If Firestore fails, the read returns the expired copy.
 * When the server sends fresh page data, `warmCache` replaces all samples of that topic. A removed or deactivated sample does not stay in the cache.
 

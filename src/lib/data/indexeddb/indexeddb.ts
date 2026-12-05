@@ -190,6 +190,10 @@ export const IDBTopic = {
     return exercises.filter((exercise) => exercise.topicSlug == key);
   },
 
+  async del(key: string) {
+    return await indexedDB.del("topics", key);
+  },
+
   async getAllKeys() {
     return await indexedDB.keys("topics");
   },

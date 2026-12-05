@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminUser } from "../../../../../lib/server/firebase-auth";
+import { setExerciseStatus } from "../../../../../lib/server/firestore-admin";
 import { refreshContentPages } from "../../../../../lib/server/refresh-content";
-import { toggleExerciseStatus } from "../../../../../lib/server/firestore-admin";
 
 type StatusRouteContext = {
   params: Promise<{ slug: string }>;
@@ -11,13 +11,31 @@ export async function POST(request: Request, context: StatusRouteContext) {
   try {
     await requireAdminUser(request);
 
+    let body: { isActive?: unknown };
+    try {
+      body = (await request.json()) as { isActive?: unknown };
+    } catch {
+      body = {};
+    }
+    if (typeof body.isActive !== "boolean") {
+      return NextResponse.json(
+        { error: "isActive must be true or false" },
+        { status: 400 },
+      );
+    }
+
     const { slug } = await context.params;
 
-    const { isActive } = await toggleExerciseStatus(slug);
+    const { isActive, topicSlug, changed } = await setExerciseStatus(
+      slug,
+      body.isActive,
+    );
 
-    refreshContentPages();
+    if (changed) {
+      refreshContentPages();
+    }
 
-    return NextResponse.json({ ok: true, isActive });
+    return NextResponse.json({ ok: true, isActive, topicSlug, changed });
   } catch (error) {
     const errorMessage =
       error instanceof Error ? error.message : "Unable to update status";
@@ -32,6 +50,10 @@ export async function POST(request: Request, context: StatusRouteContext) {
       errorMessage.includes("authenticated")
     ) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (errorMessage === "Exercise not found") {
+      return NextResponse.json({ error: errorMessage }, { status: 404 });
     }
 
     return NextResponse.json(
