@@ -106,6 +106,12 @@ Some pages are built ahead of time: `/`, `/review`, `/attribution`, `/sitemap.xm
 * Topic and sample pages (`/[...slug]`) render on each request. They need no refresh.
 * Add every new write route to this list. Call `refreshContentPages()` after the write.
 
+The browser keeps a copy of topics and samples in IndexedDB (`src/lib/data/indexeddb`).
+
+* Each record has a `cachedAt` time. The record expires 24 hours after it. See `freshness.ts`.
+* A read of an expired or old record fetches the data from Firestore again. If Firestore fails, the read returns the expired copy.
+* When the server sends fresh page data, `warmCache` replaces all samples of that topic. A removed or deactivated sample does not stay in the cache.
+
 ## Security Model in Practice
 
 * Authentication: Firebase ID token acquired client-side.

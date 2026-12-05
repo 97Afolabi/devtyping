@@ -48,8 +48,12 @@ export const deleteIDB = async () => {
 };
 
 const indexedDB = {
+  // Every record carries its save time, so readers can tell when it expires.
   async set(collection: string, value: unknown) {
-    return (await dbPromise).put(collection, value);
+    return (await dbPromise).put(collection, {
+      ...(value as object),
+      cachedAt: Date.now(),
+    });
   },
 
   async get(collection: string, key: string) {
@@ -73,9 +77,34 @@ const indexedDB = {
   },
 };
 
+// Replace every record of one topic, so removed samples do not stay in the cache.
+async function replaceTopicExercises(
+  collection: string,
+  topicSlug: string,
+  exercises: ExerciseSummary[],
+) {
+  const stored = (await indexedDB.getFromIndex(
+    collection,
+    "topicSlug",
+  )) as ExerciseSummary[];
+  const keep = new Set(exercises.map((exercise) => exercise.slug));
+  await Promise.all(
+    stored
+      .filter((item) => item.topicSlug === topicSlug && !keep.has(item.slug))
+      .map((item) => indexedDB.del(collection, item.slug as string)),
+  );
+  await Promise.all(
+    exercises.map((exercise) => indexedDB.set(collection, exercise)),
+  );
+}
+
 export const IDBExercise = {
   async set(value: unknown) {
     return await indexedDB.set("exercises", value);
+  },
+
+  async replaceForTopic(topicSlug: string, exercises: ExerciseSummary[]) {
+    await replaceTopicExercises("exercises", topicSlug, exercises);
   },
 
   async saveMany(exercises: ExerciseSummary[]) {
@@ -102,6 +131,10 @@ export const IDBExercise = {
 export const IDBInactiveExercise = {
   async set(value: unknown) {
     return await indexedDB.set("inactive_exercises", value);
+  },
+
+  async replaceForTopic(topicSlug: string, exercises: ExerciseSummary[]) {
+    await replaceTopicExercises("inactive_exercises", topicSlug, exercises);
   },
 
   async saveMany(exercises: ExerciseSummary[]) {
