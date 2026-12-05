@@ -138,9 +138,14 @@ export async function createExercise(
   });
 }
 
-export async function toggleExerciseStatus(slug: string): Promise<{
+// Set the exact state. A repeated or stale request changes nothing.
+export async function setExerciseStatus(
+  slug: string,
+  isActive: boolean,
+): Promise<{
   isActive: boolean;
   topicSlug: string;
+  changed: boolean;
 }> {
   return await adminDb.runTransaction(async (transaction) => {
     const exerciseRef = adminDb.collection("exercises").doc(slug);
@@ -159,23 +164,23 @@ export async function toggleExerciseStatus(slug: string): Promise<{
       throw new Error("Invalid exercise state");
     }
 
-    const nextActiveState = !exerciseData.isActive;
+    if (exerciseData.isActive === isActive) {
+      return { isActive, topicSlug: exerciseData.topicSlug, changed: false };
+    }
+
     const topicRef = adminDb.collection("topics").doc(exerciseData.topicSlug);
 
     transaction.update(exerciseRef, {
-      isActive: nextActiveState,
+      isActive,
       updatedAt: new Date(),
     });
 
     transaction.update(topicRef, {
-      countActive: FieldValue.increment(nextActiveState ? 1 : -1),
-      countInactive: FieldValue.increment(nextActiveState ? -1 : 1),
+      countActive: FieldValue.increment(isActive ? 1 : -1),
+      countInactive: FieldValue.increment(isActive ? -1 : 1),
       updatedAt: new Date(),
     });
 
-    return {
-      isActive: nextActiveState,
-      topicSlug: exerciseData.topicSlug,
-    };
+    return { isActive, topicSlug: exerciseData.topicSlug, changed: true };
   });
 }

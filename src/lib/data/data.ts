@@ -6,7 +6,7 @@ import {
 } from "../interfaces/Exercise";
 import { firestoreExercise } from "./firebase/firestore/exercises";
 import { firestoreTopic } from "./firebase/firestore/topics";
-import { isFresh } from "./indexeddb/freshness";
+import { isFresh, REVIEW_CACHE_TTL_MS } from "./indexeddb/freshness";
 import {
   IDBExercise,
   IDBExerciseDetails,
@@ -65,7 +65,11 @@ export const topic = {
         topic.samples = await IDBTopic.getInactiveExerciseSummary(slug);
         cached = topic;
       }
-      if (topic && topic.samples.length && isFresh(topic)) {
+      if (
+        topic &&
+        topic.samples.length &&
+        isFresh(topic, Date.now(), REVIEW_CACHE_TTL_MS)
+      ) {
         return topic;
       }
 
@@ -109,6 +113,22 @@ export const topic = {
 };
 
 export const exercise = {
+  // Move the cached summary to the store that matches its new state.
+  // Clear the cached topic list, so the next read loads the true list.
+  async cacheStatusChange(
+    data: ExerciseSummary,
+    isActive: boolean,
+  ): Promise<void> {
+    const updated = { ...data, isActive, updatedAt: new Date() };
+    await Promise.all([
+      isActive ? IDBExercise.set(updated) : IDBInactiveExercise.set(updated),
+      isActive
+        ? IDBInactiveExercise.del(data.slug!)
+        : IDBExercise.del(data.slug!),
+      IDBTopic.del(data.topicSlug),
+    ]);
+  },
+
   async getActive(slug: string): Promise<Exercise> {
     let cached: Exercise | undefined;
     try {
@@ -158,7 +178,7 @@ export const exercise = {
         IDBExerciseDetails.get(slug),
       ]);
       cached = exercise && details ? { ...exercise, ...details } : undefined;
-      if (cached && isFresh(details)) {
+      if (cached && isFresh(details, Date.now(), REVIEW_CACHE_TTL_MS)) {
         // append text and contributors
         exercise.text = details.text;
         exercise.contributors = details.contributors;

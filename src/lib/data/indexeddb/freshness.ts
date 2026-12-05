@@ -1,6 +1,9 @@
 // Cached content expires after 24 hours. Content writes also refresh the server pages.
 export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
+// Review lists change often, so they expire sooner.
+export const REVIEW_CACHE_TTL_MS = 5 * 60 * 1000;
+
 // A record is fresh when it has a save time inside the TTL. Old records have no save time.
 export function isFresh(
   record: unknown,
