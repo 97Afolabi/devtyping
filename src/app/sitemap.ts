@@ -3,6 +3,9 @@ import { getSitemapData } from "../lib/server/firestore-read";
 
 const baseUrl = process.env.BASE_URL ?? "https://devtyp.i.ng";
 
+// Rebuild at most once a day. Content writes refresh it sooner.
+export const revalidate = 86400;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const topics = await getSitemapData();
 

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { refreshContentPages } from "../../../lib/server/refresh-content";
 import { requireAuthenticatedUser } from "../../../lib/server/firebase-auth";
 import {
   createExercise,
@@ -173,6 +174,7 @@ export async function POST(request: Request) {
       category,
       difficulty,
     });
+    refreshContentPages();
 
     return NextResponse.json({ ok: true });
   } catch (error) {

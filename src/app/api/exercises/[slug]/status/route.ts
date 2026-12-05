@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminUser } from "../../../../../lib/server/firebase-auth";
+import { refreshContentPages } from "../../../../../lib/server/refresh-content";
 import { toggleExerciseStatus } from "../../../../../lib/server/firestore-admin";
 
 type StatusRouteContext = {
@@ -13,6 +14,8 @@ export async function POST(request: Request, context: StatusRouteContext) {
     const { slug } = await context.params;
 
     const { isActive } = await toggleExerciseStatus(slug);
+
+    refreshContentPages();
 
     return NextResponse.json({ ok: true, isActive });
   } catch (error) {

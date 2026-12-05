@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { refreshContentPages } from "../../../lib/server/refresh-content";
 import { requireAdminUser } from "../../../lib/server/firebase-auth";
 import {
   createTopic,
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
       description: description ?? "",
     });
 
+    refreshContentPages();
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof TopicExistsError) {
