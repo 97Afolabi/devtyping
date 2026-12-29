@@ -156,13 +156,18 @@ export default function SampleSelected({
       const elapsedMinutes = startTimeRef.current
         ? Math.max(Date.now() - startTimeRef.current, 1000) / 60000
         : 1 / 60;
-      const wpm = Math.round(textInput.length / 5 / elapsedMinutes);
+      // Count indentation and line breaks for CPM. One word is five non-whitespace characters.
+      const characters = Array.from(newInputValue);
+      const nonSpaceCount = characters.filter((char) => /\S/.test(char)).length;
+      const cpm = Math.round(characters.length / elapsedMinutes);
+      const wpm = Math.round(nonSpaceCount / 5 / elapsedMinutes);
       const totalKeystrokes = keystrokeCountRef.current;
       const accuracy = Math.round(
         ((totalKeystrokes - errorCountRef.current) / totalKeystrokes) * 100,
       );
       setResultsMessage(
-        `Completed. ${wpm} words per minute, ${accuracy}% accuracy.`,
+        `Completed. ${cpm} ${cpm === 1 ? "character" : "characters"} per minute, ` +
+          `${wpm} ${wpm === 1 ? "word" : "words"} per minute, ${accuracy}% accuracy.`,
       );
     }
 
